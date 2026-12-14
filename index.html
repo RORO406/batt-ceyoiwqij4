@@ -272,7 +272,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
     <ul id="list"></ul>
     <p class="empty" id="noSongs">Aucun morceau pour l'instant : importe ton premier son.</p>
   </section>
-  <p class="ver">Version du 14 décembre, 22 h 30</p>
+  <p class="ver">Version du 14 décembre, 22 h 45</p>
 </main>
 
 <div id="song" hidden>
@@ -355,7 +355,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
   </div>
   <div class="row" id="renameRow" hidden><input id="nameIn" style="flex:1;min-height:44px;border-radius:12px;border:0;box-shadow:inset 0 0 0 1px var(--line);background:var(--panel);padding:0 10px;font-size:16px"><button id="nameSet" class="main">OK</button></div>
   <div class="row"><button id="mClose" class="main more">Fermer</button></div>
-  <p class="credit">Version du 14 décembre, 22 h 30. Détection par le réseau ADTOF (Zehren et al.), licence CC BY-NC-SA 4.0.</p>
+  <p class="credit">Version du 14 décembre, 22 h 45. Détection par le réseau ADTOF (Zehren et al.), licence CC BY-NC-SA 4.0.</p>
 </div>
 
 <div id="busy" hidden><strong id="busyT">Analyse…</strong><div class="bar"><i id="busyB"></i></div><span id="busyP" class="hint"></span></div>
@@ -1005,7 +1005,7 @@ return { PHOTO };
 })();
 
 // ---- povkit.js ----
-const { POV_PADS, HANDS, assignHands, stickPose, armIK, strokeAt, POV_GEOM, PHOTO_GEOM, renderPovKit, armsSvg, povStrike, povDraw, povFlash } = (() => {
+const { POV_PADS, HANDS, assignHands, stickPose, armIK, strokeAt, POV_GEOM, PHOTO_GEOM, renderPovKit, armsSvg, povStrike, povDrawAt, povDraw, povFlash } = (() => {
 // The kit seen from the drummer's seat, drawn in SVG: two sticks and the kick pedal play every hit.
 const POV_PADS = {
   crash: { x: 80, y: 66, r: 58, kind: 'cym' },
@@ -1065,7 +1065,7 @@ function strokeAt(rest, hit, p) {
 // where a stick lands: a little toward the drummer from the pad's centre
 // Arm rigs: the drawn drummer's view, and the user's kit photo (taken from behind the kit, 830x622 px).
 const POV_GEOM = {
-  rest: REST, shoulder: SHOULDER, anchor: ANCHOR, upper: UPPER, fore: FORE, stick: STICK, k: 1,
+  rest: REST, shoulder: SHOULDER, anchor: ANCHOR, upper: UPPER, fore: FORE, stick: STICK, k: 1, lift: 18,
   target: (h, id) => { const p = POV_PADS[padOf(id)]; return { x: p.x + (h === 'L' ? 8 : -8), y: p.y + p.r * 0.18 }; },
 };
 const PHOTO_T = { snare: [254, 288], tom1: [318, 194], tom2: [440, 202], tomf: [527, 286], crash: [217, 84], ride: [603, 172], hhc: [118, 192] };
@@ -1073,7 +1073,7 @@ const PHOTO_GEOM = {
   rest: { L: { x: 268, y: 318 }, R: { x: 150, y: 226 } },
   shoulder: { L: { x: 240, y: 760 }, R: { x: 540, y: 760 } },
   anchor: { L: { x: 226, y: 620 }, R: { x: 520, y: 620 } },
-  upper: 150, fore: 150, stick: 190, k: 1.45,
+  upper: 150, fore: 150, stick: 190, k: 1.45, lift: 40,
   target: (h, id) => { const [x, y] = PHOTO_T[padOf(id)] || PHOTO_T.snare; return { x: x + (h === 'L' ? 12 : -12), y }; },
 };
 
@@ -1157,6 +1157,20 @@ function drawArm(g, h, tip, len, G) {
   g.querySelector('.stickg').setAttribute('transform', `translate(${f1(H.x)} ${f1(H.y)}) rotate(${deg.toFixed(1)}) scale(${(len * G.stick / 100).toFixed(3)} ${G.k})`);
   g.querySelector('.handg').setAttribute('transform', `translate(${f1(H.x)} ${f1(H.y)}) rotate(${deg.toFixed(1)}) scale(${G.k})`);
 }
+// Draw both arms at song time t from the sticking plan (see drummer.js); a tap's stroke takes over while it lasts.
+function povDrawAt(root, G, plan, t, handPose) {
+  if (!root || !root.querySelector) return;
+  const st = STROKES.get(root) || {}, now = performance.now();
+  for (const h of ['L', 'R']) {
+    const g = root.querySelector('#arm-' + h); if (!g) continue;
+    const s = st[h];
+    if (s && now - s.start < s.ms) { const p = strokeAt(G.rest[h], s.hit, (now - s.start) / s.ms); drawArm(g, h, p.tip, p.len, G); continue; }
+    if (s) delete st[h];
+    const pose = plan ? handPose(plan[h], t, G, h) : { tip: G.rest[h], lift: 0.5 };
+    // a raised stick is closer to the camera: its tip shows nearer the drummer and it looks shorter
+    drawArm(g, h, { x: pose.tip.x, y: pose.tip.y + pose.lift * G.lift }, 1 - 0.28 * pose.lift, G);
+  }
+}
 function povDraw(root, G = POV_GEOM) {
   if (!root || !root.querySelector) return;
   const st = STROKES.get(root) || {}, now = performance.now();
@@ -1179,7 +1193,7 @@ function povFlash(root, inst) {
   g.querySelectorAll('.spark').forEach((s, i) => s.animate([{ opacity: 1, transform: 'scale(.4)' }, { opacity: 0, transform: `translate(${(i - 2) * 3}px,${-10 - (i % 2) * 4}px) scale(1.2)` }], { duration: 380, easing: 'ease-out' }));
 }
 
-return { POV_PADS, HANDS, assignHands, stickPose, armIK, strokeAt, POV_GEOM, PHOTO_GEOM, renderPovKit, armsSvg, povStrike, povDraw, povFlash };
+return { POV_PADS, HANDS, assignHands, stickPose, armIK, strokeAt, POV_GEOM, PHOTO_GEOM, renderPovKit, armsSvg, povStrike, povDrawAt, povDraw, povFlash };
 })();
 
 // ---- kit.js ----
@@ -1758,9 +1772,79 @@ function cover(name) {
 return { icon, ICON_NAMES, cover };
 })();
 
+// ---- drummer.js ----
+const { planSticking, handPose, footPress } = (() => {
+// How a drummer would play the score: who hits what (sticking), and where each stick is at any moment.
+
+const PREF = { hhc: 'R', hho: 'R', ride: 'R', crash: 'R', tomf: 'R', snare: 'L', tom1: 'L', tom2: 'L' };
+const SHARE = new Set(['hhc', 'hho', 'snare', 'tom1', 'tom2', 'tomf']); // played hand-to-hand when fast
+const FAST = 0.13; // s: one hand can't comfortably play two notes closer than this
+const ORDER = ['crash', 'ride', 'hhc', 'hho', 'tomf', 'tom2', 'tom1', 'snare'];
+
+// Sticking for the whole song: { L: [{t, id}], R: [...], foot: [t] } in song seconds.
+function planSticking(score) {
+  const steps = [...score.grid.keys()].sort((a, b) => a - b);
+  const plan = { L: [], R: [], foot: [] }, last = { L: -1e9, R: -1e9 };
+  for (const s of steps) {
+    const insts = [...score.grid.get(s)], t = stepTime(score, s), used = {};
+    if (insts.includes('kick')) plan.foot.push(t);
+    for (const id of insts.filter(i => i in PREF).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b))) {
+      const pref = PREF[id], other = pref === 'R' ? 'L' : 'R';
+      let h = pref;
+      if (used[pref] || (SHARE.has(id) && t - last[pref] < FAST && !used[other] && t - last[other] >= t - last[pref])) h = other;
+      if (used[h]) continue; // a third hand would be needed: leave it out
+      used[h] = true; last[h] = t;
+      plan[h].push({ t, id });
+    }
+  }
+  return plan;
+}
+
+const ease = k => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
+const mix = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
+// stroke height before a note: small for fast notes (wrists), full for slow ones and crashes
+const height = (gap, id) => (id === 'crash' ? 1 : Math.max(0.3, Math.min(1, gap / 0.45)));
+const findPrev = (list, t, key = x => x.t) => { let lo = 0, hi = list.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (key(list[m]) <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r; };
+
+// Where one hand's stick is at song time t: tip over a drum (x, y) and how high it is lifted (0 = on the head).
+function handPose(list, t, G, h) {
+  const rest = { tip: G.rest[h], lift: 0.5 };
+  const i = findPrev(list, t), prev = list[i], next = list[i + 1];
+  const tgt = n => G.target(h, n.id);
+  if (!prev && !next) return rest;
+  const P = prev ? tgt(prev) : G.rest[h], Pt = prev ? prev.t : -1e9;
+  if (!next) { // after the last note: bounce up, then go back to rest
+    const k = ease((t - Pt) / 0.5);
+    return { tip: mix(P, G.rest[h], k), lift: 0.5 * ease((t - Pt) / 0.12) };
+  }
+  const N = tgt(next), gap = next.t - Pt, H = height(Math.min(gap, 2), next.id);
+  const down = Math.min(0.08, gap * 0.45), up = Math.min(0.12, gap * 0.4);
+  if (t >= next.t - down) return { tip: N, lift: H * (1 - ease((t - (next.t - down)) / down)) }; // strike
+  if (prev && t <= Pt + up) return { tip: P, lift: H * ease((t - Pt) / up) }; // rebound
+  if (gap > 1.2) { // a long rest: wait in the middle, then get over the next drum in time
+    const leave = Pt + 0.6, arrive = next.t - 0.6;
+    if (t < leave) return { tip: mix(P, G.rest[h], ease((t - Pt - up) / (leave - Pt - up))), lift: H * 0.8 };
+    if (t < arrive) return { tip: G.rest[h], lift: H * 0.8 };
+    return { tip: mix(G.rest[h], N, ease((t - arrive) / (next.t - down - arrive))), lift: H };
+  }
+  // travel from the last drum to the next one while the stick is up
+  const a = Pt + up, b = next.t - down;
+  return { tip: mix(P, N, ease((t - a) / Math.max(1e-6, b - a))), lift: H };
+}
+
+// The kick pedal: pressed on each kick, back up in between (0..1).
+function footPress(foot, t) {
+  const i = findPrev(foot, t, x => x), d1 = i >= 0 ? t - foot[i] : 9, d2 = i + 1 < foot.length ? foot[i + 1] - t : 9;
+  return Math.max(d1 < 0.1 ? 1 - d1 / 0.1 : 0, d2 < 0.06 ? 1 - d2 / 0.06 : 0);
+}
+
+return { planSticking, handPose, footPress };
+})();
+
 // ---- app.js ----
 const {  } = (() => {
 // Browser app: import, analysis, synced playback, editing, saving, export.
+
 
 
 
@@ -1962,7 +2046,7 @@ async function importFile(f) {
 
 // ---------- song view ----------
 let song = null, history = [], selStep = -1, metroOn = false, lastT = 0, lastBeat = -1, renders = {};
-let view = 'kit', rollMode = 'lanes', kitMode = 'notes', pxStep = 26, cands = null;
+let view = 'kit', rollMode = 'lanes', kitMode = 'notes', pxStep = 26, cands = null, plan = null;
 const longs = {}; // scrolling one-line scores: { roll, kit } -> { r, k }
 const kitImg = new Image(); let sprites = null; // lane notes are drawn as little pictures of each drum
 kitImg.onload = () => { try { sprites = makeSprites(kitImg, padClip); } catch { sprites = null; } };
@@ -1994,6 +2078,7 @@ function renderAll(scrollToCursor = false) {
   const sv = renderScore(song.score, { width: w });
   $('score').innerHTML = sv.svg;
   renders = { score: sv };
+  plan = planSticking(song.score); // how the arms play it
   if (view === 'roll' && rollMode === 'notes') renderLong('roll', $('longWrap'), $('long'));
   if (view === 'kit' && kitMode === 'notes') renderLong('kit', $('kbLongWrap'), $('kbLong'));
   if (selStep >= 0) markSel();
@@ -2193,9 +2278,6 @@ function frame() {
     if (t >= lastT && t - lastT < 0.6) {
       const kit = $('bigkit');
       for (const e of eventsBetween(song.score, lastT, t)) for (const i of e.insts) { flash(kit, i); stageFlash(i); }
-      // sticks start a little early so they land on the beat
-      const lead = 0.068 * (audio.playbackRate || 1);
-      for (const e of eventsBetween(song.score, lastT + lead, t + lead)) povStrike(kit, [...e.insts], 170, PHOTO_GEOM);
       if (metroOn) {
         const b = Math.floor(timeToStep(song.score, t) / STEPS_PER_BEAT + 1e-6);
         if (b !== lastBeat && b >= 0 && lastBeat !== -1) click(b % 4 === 0);
@@ -2216,7 +2298,7 @@ function frame() {
   for (const p of pads) { const v = soon[p.dataset.inst]; p.classList.toggle('soon-on', !!v); if (v) p.style.setProperty('--soon', v.toFixed(2)); }
   moveCursor(t);
   if (view === 'roll') drawRoll(t);
-  if (view === 'kit') { drawKitBottom(t); povDraw($('bigkit'), PHOTO_GEOM); }
+  if (view === 'kit') { drawKitBottom(t); povDrawAt($('bigkit'), PHOTO_GEOM, plan, t, handPose); }
   const d = audio.duration || song.dur || 0;
   $('time').textContent = `${fmt(audio.currentTime)} / ${fmt(d)}`;
   if (!seeking && d) $('seek').value = Math.round(audio.currentTime / d * 1000);
