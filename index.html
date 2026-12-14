@@ -100,35 +100,41 @@ h1{font-family:Anton,Archivo,sans-serif;font-weight:400}
 #bigkit{position:absolute;inset:0;padding:4px 6px;z-index:1}
 #cymlight{position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(70% 40% at 50% 10%,rgba(var(--spot),.35),transparent 70%);opacity:0}
 #kitview .kit,#kitview .pov{display:block;width:100%;height:100%}
-/* drummer's view */
+/* drummer's view: cartoon kit with bold outlines */
 .pov .rug{fill:url(#pvRug)}
-.pov .stand{stroke:#6d6a70;stroke-width:3;stroke-linecap:round}
-.pov .shadow{fill:rgba(0,0,0,.45)}
-.pov .shell{fill:#c8221b}
-.pov .lug{fill:#d6d3cf}
-.pov .hoop{fill:none;stroke:#e9e7e3;stroke-width:2.5}
-.pov .head{fill:#e8e0cf}
-.pov .head.white{fill:#f6f3ec}
-.pov .wear{fill:rgba(60,40,20,.12)}
-.pov .dot{fill:rgba(60,40,20,.10)}
-.pov .brass{fill:url(#pvBrass)}
-.pov .groove{fill:none;stroke:rgba(110,70,10,.35);stroke-width:1}
-.pov .bell{fill:#c08f34;stroke:rgba(90,60,10,.4)}
+.pov .stand{stroke:#77737b;stroke-width:4;stroke-linecap:round}
+.pov .shadow{fill:rgba(0,0,0,.42)}
+.pov .shell{fill:#d42a1f;stroke:#1b1214;stroke-width:3;stroke-linejoin:round}
+.pov .shine{stroke:rgba(255,255,255,.35);stroke-width:6;stroke-linecap:round}
+.pov .lug{fill:#e9e6e1;stroke:#1b1214;stroke-width:1.5}
+.pov .rim{fill:#eeeae4;stroke:#1b1214;stroke-width:3}
+.pov .head{fill:#efe6d3}
+.pov .head.white{fill:#fbf8f2}
+.pov .wear{fill:rgba(60,40,20,.13)}
+.pov .dot{fill:rgba(60,40,20,.08)}
+.pov .brass{fill:url(#pvBrass);stroke:#3a2608;stroke-width:3}
+.pov .brass.lower{fill:#a97b2c}
+.pov .groove{fill:none;stroke:rgba(110,70,10,.4);stroke-width:1.2}
+.pov .glint{fill:rgba(255,250,220,.55)}
+.pov .bell{fill:#c99636;stroke:#3a2608;stroke-width:1.5}
 .pov .nut{fill:#2c2a2e}
 .pov .hl{fill:#ff8a00;opacity:0;pointer-events:none}
-.pov .cym .hl{fill:#ffe08a}
-.pov .spark{fill:#ffd34d;opacity:0;transform-box:fill-box;transform-origin:center}
+.pov .cym .hl{fill:#fff0a8}
+.pov .spark{fill:#ffd34d;stroke:#7a4b00;stroke-width:.8;opacity:0;transform-box:fill-box;transform-origin:center}
 .pov .kickshade{fill:url(#pvKick)}
-.pov .hoopline{stroke:#e2dfda;stroke-width:3}
-.pov .rod{fill:#b9b6b2}.pov .ball{fill:#f2efe9;stroke:#999}
-.pov .pedal{fill:#8d8a86}
-.pov .wood{fill:#e2b87a;stroke:#a57a3c;stroke-width:.6}
-.pov .tip{fill:#f6e2bd}
-.pov .sleeve{stroke:#3a3d47;stroke-width:40;stroke-linecap:round;fill:none}
-.pov .fore{stroke:#454955;stroke-width:31;stroke-linecap:round;fill:none}
-.pov .cuff{stroke:#2a2d35;stroke-width:33;stroke-linecap:butt;fill:none}
-.pov .hand{fill:#e7b58f;stroke:#b98663;stroke-width:1.2}
-.pov .knuckle{fill:none;stroke:#b98663;stroke-width:1.2;stroke-linecap:round}
+.pov .hoopline{fill:none;stroke:#f0ede8;stroke-width:3.5}
+.pov .rod{fill:#c9c6c2;stroke:#1b1214}.pov .ball{fill:#f6f3ee;stroke:#1b1214;stroke-width:1.5}
+.pov .pedal{fill:#9a9692;stroke:#1b1214;stroke-width:2}
+.pov .wood{fill:#e9be7f;stroke:#4a2f10;stroke-width:1.6}
+.pov .tip{fill:#f8e6c4}
+.pov .sleeve.o,.pov .fore.o{stroke:#141218}
+.pov .sleeve.o{stroke-width:46}.pov .fore.o{stroke-width:37}
+.pov .sleeve{stroke:#2f5d9e;stroke-width:40;stroke-linecap:round;fill:none}
+.pov .fore{stroke:#3a6fb8;stroke-width:31;stroke-linecap:round;fill:none}
+.pov .sleeve.o,.pov .fore.o{stroke:#141218}
+.pov .cuff{stroke:#24497c;stroke-width:33;stroke-linecap:butt;fill:none}
+.pov .hand{fill:#e7b58f;stroke:#3a2214;stroke-width:2.2}
+.pov .knuckle{fill:none;stroke:#8a5a3c;stroke-width:1.4;stroke-linecap:round}
 .pov .pvmv,.pov #pv-beater{transform-box:view-box}
 #kitbot{position:relative;z-index:2;display:grid;grid-template-rows:auto clamp(96px,24dvh,190px);gap:6px;padding:6px 8px 8px;background:var(--panel);border-bottom:1px solid var(--line)}
 .seg.mini{flex:none;width:min(260px,70%)}
@@ -258,7 +264,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
     <ul id="list"></ul>
     <p class="empty" id="noSongs">Aucun morceau pour l'instant : importe ton premier son.</p>
   </section>
-  <p class="ver">Version du 14 décembre, 21 h 00</p>
+  <p class="ver">Version du 14 décembre, 20 h 55</p>
 </main>
 
 <div id="song" hidden>
@@ -341,7 +347,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
   </div>
   <div class="row" id="renameRow" hidden><input id="nameIn" style="flex:1;min-height:44px;border-radius:12px;border:0;box-shadow:inset 0 0 0 1px var(--line);background:var(--panel);padding:0 10px;font-size:16px"><button id="nameSet" class="main">OK</button></div>
   <div class="row"><button id="mClose" class="main more">Fermer</button></div>
-  <p class="credit">Version du 14 décembre, 21 h 00. Détection par le réseau ADTOF (Zehren et al.), licence CC BY-NC-SA 4.0.</p>
+  <p class="credit">Version du 14 décembre, 20 h 55. Détection par le réseau ADTOF (Zehren et al.), licence CC BY-NC-SA 4.0.</p>
 </div>
 
 <div id="busy" hidden><strong id="busyT">Analyse…</strong><div class="bar"><i id="busyB"></i></div><span id="busyP" class="hint"></span></div>
@@ -1068,17 +1074,17 @@ return { KIT_LABELS, padId, padClip, renderKit, flash, nextHits };
 const { POV_PADS, HANDS, assignHands, stickPose, armIK, strokeAt, renderPovKit, povStrike, povDraw, povFlash } = (() => {
 // The kit seen from the drummer's seat, drawn in SVG: two sticks and the kick pedal play every hit.
 const POV_PADS = {
-  crash: { x: 82, y: 70, r: 54, kind: 'cym' },
-  ride: { x: 344, y: 104, r: 56, kind: 'cym' },
-  hhc: { x: 54, y: 190, r: 46, kind: 'cym' },
-  tom1: { x: 168, y: 120, r: 36, kind: 'drum' },
-  tom2: { x: 247, y: 118, r: 38, kind: 'drum' },
-  snare: { x: 142, y: 216, r: 44, kind: 'drum' },
-  tomf: { x: 300, y: 224, r: 50, kind: 'drum' },
-  kick: { x: 200, y: 292, r: 40, kind: 'kick' },
+  crash: { x: 80, y: 66, r: 58, kind: 'cym' },
+  ride: { x: 328, y: 92, r: 64, kind: 'cym' },
+  hhc: { x: 52, y: 178, r: 50, kind: 'cym' },
+  tom1: { x: 160, y: 128, r: 40, kind: 'drum' },
+  tom2: { x: 245, y: 124, r: 42, kind: 'drum' },
+  snare: { x: 138, y: 222, r: 50, kind: 'drum' },
+  tomf: { x: 304, y: 228, r: 56, kind: 'drum' },
+  kick: { x: 200, y: 300, r: 44, kind: 'kick' },
 };
 const HANDS = { L: { x: 146, y: 336 }, R: { x: 262, y: 336 } };
-const REST = { L: { x: 160, y: 258 }, R: { x: 86, y: 226 } }; // rock grip: right hand crossed over to the hi-hat
+const REST = { L: { x: 156, y: 268 }, R: { x: 78, y: 222 } }; // rock grip: right hand crossed over to the hi-hat
 const PREF = { hhc: 'R', hho: 'R', ride: 'R', crash: 'R', tomf: 'R', snare: 'L', tom1: 'L', tom2: 'L' };
 const padOf = inst => (inst === 'hho' ? 'hhc' : inst);
 
@@ -1123,43 +1129,48 @@ function strokeAt(rest, hit, p) {
   return { tip: rest, len: 1 };
 }
 // where a stick lands: a little toward the drummer from the pad's centre
-const strikePoint = (h, id) => { const p = POV_PADS[padOf(id)]; return { x: p.x + (h === 'L' ? 6 : -6), y: p.y + p.r * 0.25 }; };
+const strikePoint = (h, id) => { const p = POV_PADS[padOf(id)]; return { x: p.x + (h === 'L' ? 8 : -8), y: p.y + p.r * 0.18 }; };
 
-function lugs(x, y, r, n) {
-  let s = '';
-  for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, cx = x + Math.cos(a) * (r + 1.5), cy = y + Math.sin(a) * (r + 1.5); s += `<rect x="${(cx - 2.5).toFixed(1)}" y="${(cy - 2.5).toFixed(1)}" width="5" height="5" rx="1.2" class="lug" transform="rotate(${(a * 180 / Math.PI).toFixed(0)} ${cx.toFixed(1)} ${cy.toFixed(1)})"/>`; }
-  return s;
-}
-const sparks = (x, y, r) => [0, 1, 2, 3, 4].map(i => { const a = -Math.PI / 2 + (i - 2) * 0.55, d = r * 0.55; return `<g transform="translate(${(x + Math.cos(a) * d).toFixed(1)} ${(y + Math.sin(a) * d).toFixed(1)})"><path class="spark" d="M0 -6L1.6 -1.6 6 0 1.6 1.6 0 6 -1.6 1.6 -6 0 -1.6 -1.6Z"/></g>`; }).join('');
+const RY = 0.56, CY = 0.4; // how flat a drum head / a cymbal looks from the seat
+const sparks = (x, y, r) => [0, 1, 2, 3, 4].map(i => { const a = -Math.PI / 2 + (i - 2) * 0.55, d = r * 0.55; return `<g transform="translate(${(x + Math.cos(a) * d).toFixed(1)} ${(y + Math.sin(a) * d * RY).toFixed(1)})"><path class="spark" d="M0 -6L1.6 -1.6 6 0 1.6 1.6 0 6 -1.6 1.6 -6 0 -1.6 -1.6Z"/></g>`; }).join('');
 
 function drum(id, { x, y, r }) {
-  const snare = id === 'snare';
+  const ry = r * RY, depth = id === 'tomf' ? r * 0.95 : id === 'snare' ? r * 0.42 : r * 0.7, snare = id === 'snare';
+  const lugs = [-0.75, -0.25, 0.25, 0.75].map(k => `<rect x="${(x + k * r - 3).toFixed(1)}" y="${(y + depth * 0.22).toFixed(1)}" width="6" height="${(depth * 0.5).toFixed(1)}" rx="2" class="lug"/>`).join('');
   return `<g id="pv-${id}" class="pv drum" data-inst="${id}"><g class="pvmv" style="transform-origin:${x}px ${y}px">` +
-    `<circle cx="${x}" cy="${y + 4}" r="${r + 3}" class="shadow"/>` +
-    `<circle cx="${x}" cy="${y}" r="${r}" class="shell"/>${lugs(x, y, r, snare ? 10 : 8)}` +
-    `<circle cx="${x}" cy="${y}" r="${r - 5}" class="hoop"/><circle cx="${x}" cy="${y}" r="${r - 7}" class="head${snare ? ' white' : ''}"/>` +
-    (snare ? `<ellipse cx="${x - 4}" cy="${y + 6}" rx="${r * 0.3}" ry="${r * 0.22}" class="wear"/>` : `<circle cx="${x}" cy="${y}" r="${r * 0.28}" class="dot"/>`) +
-    `<circle cx="${x}" cy="${y}" r="${r - 7}" class="hl"/>${sparks(x, y, r)}</g></g>`;
+    `<ellipse cx="${x}" cy="${y + depth + 6}" rx="${r * 0.95}" ry="${ry * 0.8}" class="shadow"/>` +
+    // shell: side band between the top and bottom ellipses
+    `<path d="M${x - r} ${y}V${(y + depth).toFixed(1)}A${r} ${ry.toFixed(1)} 0 0 0 ${x + r} ${(y + depth).toFixed(1)}V${y}Z" class="shell"/>` +
+    `<path d="M${(x - r * 0.62).toFixed(1)} ${(y + ry * 0.75).toFixed(1)}V${(y + depth + ry * 0.75).toFixed(1)}" class="shine"/>` + lugs +
+    (snare ? `<path d="M${x - r} ${(y + depth * 0.55).toFixed(1)}A${r} ${ry.toFixed(1)} 0 0 0 ${x + r} ${(y + depth * 0.55).toFixed(1)}" class="hoopline"/>` : '') +
+    `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${ry.toFixed(1)}" class="rim"/>` +
+    `<ellipse cx="${x}" cy="${y}" rx="${r - 5}" ry="${(ry - 3.5).toFixed(1)}" class="head${snare ? ' white' : ''}"/>` +
+    `<ellipse cx="${x - r * 0.1}" cy="${y + ry * 0.08}" rx="${r * 0.32}" ry="${ry * 0.3}" class="${snare ? 'wear' : 'dot'}"/>` +
+    `<ellipse cx="${x}" cy="${y}" rx="${r - 5}" ry="${(ry - 3.5).toFixed(1)}" class="hl"/>${sparks(x, y, r)}</g></g>`;
 }
 function cymbal(id, { x, y, r }) {
+  const ry = r * CY;
   return `<g id="pv-${id}" class="pv cym" data-inst="${id}"><g class="pvmv" style="transform-origin:${x}px ${y}px">` +
-    `<circle cx="${x}" cy="${y + 5}" r="${r}" class="shadow"/>` +
-    `<circle cx="${x}" cy="${y}" r="${r}" class="brass"/>` +
-    [0.82, 0.64, 0.46].map(k => `<circle cx="${x}" cy="${y}" r="${(r * k).toFixed(1)}" class="groove"/>`).join('') +
-    `<circle cx="${x}" cy="${y}" r="${r * 0.2}" class="bell"/><circle cx="${x}" cy="${y}" r="3.2" class="nut"/>` +
-    `<circle cx="${x}" cy="${y}" r="${r}" class="hl"/>${sparks(x, y, r)}</g></g>`;
+    `<ellipse cx="${x}" cy="${y + 9}" rx="${r}" ry="${ry.toFixed(1)}" class="shadow"/>` +
+    (id === 'hhc' ? `<ellipse cx="${x}" cy="${y + 5}" rx="${r}" ry="${ry.toFixed(1)}" class="brass lower"/>` : '') +
+    `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${ry.toFixed(1)}" class="brass"/>` +
+    [0.78, 0.56].map(k => `<ellipse cx="${x}" cy="${y}" rx="${(r * k).toFixed(1)}" ry="${(ry * k).toFixed(1)}" class="groove"/>`).join('') +
+    `<ellipse cx="${(x - r * 0.35).toFixed(1)}" cy="${(y - ry * 0.35).toFixed(1)}" rx="${(r * 0.28).toFixed(1)}" ry="${(ry * 0.18).toFixed(1)}" class="glint"/>` +
+    `<ellipse cx="${x}" cy="${y}" rx="${(r * 0.2).toFixed(1)}" ry="${(ry * 0.3).toFixed(1)}" class="bell"/><circle cx="${x}" cy="${y - 2}" r="3.2" class="nut"/>` +
+    `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${ry.toFixed(1)}" class="hl"/>${sparks(x, y, r * 0.8)}</g></g>`;
 }
 
 function renderPovKit() {
   const P = POV_PADS;
   const kick = `<g id="pv-kick" class="pv kickg" data-inst="kick"><g class="pvmv" style="transform-origin:200px 240px">` +
-    `<rect x="152" y="150" width="96" height="148" rx="10" class="shell"/>` +
-    `<rect x="152" y="150" width="96" height="148" rx="10" class="kickshade"/>` +
-    `<path d="M152 176h96M152 272h96" class="hoopline"/>` +
-    `<ellipse cx="200" cy="298" rx="48" ry="11" class="head"/><ellipse cx="200" cy="298" rx="48" ry="11" class="hl"/></g>` +
+    `<path d="M148 158Q200 146 252 158V300H148Z" class="shell"/>` +
+    `<path d="M148 158Q200 146 252 158V300H148Z" class="kickshade"/>` +
+    `<path d="M160 166V292" class="shine"/><path d="M148 182Q200 172 252 182M148 284H252" class="hoopline"/>` +
+    `<ellipse cx="200" cy="302" rx="54" ry="16" class="rim"/><ellipse cx="200" cy="302" rx="49" ry="12.5" class="head"/>` +
+    `<ellipse cx="200" cy="302" rx="49" ry="12.5" class="hl"/></g>` +
     `<g id="pv-beater"><rect x="198" y="300" width="4" height="22" rx="2" class="rod"/><circle cx="200" cy="303" r="7" class="ball"/></g>` +
     `<rect x="186" y="316" width="28" height="12" rx="3" class="pedal"/></g>`;
-  const arm = h => `<g id="arm-${h}" class="arm"><path class="sleeve" d=""/><path class="fore" d=""/><path class="cuff" d=""/>` +
+  const arm = h => `<g id="arm-${h}" class="arm"><path class="sleeve o" d=""/><path class="fore o" d=""/><path class="sleeve" d=""/><path class="fore" d=""/><path class="cuff" d=""/>` +
     `<g class="stickg"><path d="M-14 -5.5L92 -3.2Q102 0 92 3.2L-14 5.5Z" class="wood"/><path d="M90 -3.4Q102 0 90 3.4Z" class="tip"/></g>` +
     `<g class="handg"><ellipse rx="15" ry="12" class="hand"/><path d="M-6 -11Q2 -14 9 -9M-8 -4Q2 -8 12 -3M-8 3Q2 0 12 4" class="knuckle"/></g></g>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" class="pov" viewBox="0 0 400 392" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Batterie vue du batteur">` +
@@ -1189,8 +1200,8 @@ function drawArm(g, h, tip, len) {
   const A = ANCHOR[h], dx = tip.x - A.x, dy = tip.y - A.y, dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl;
   const L = STICK * len, H = { x: tip.x - ux * L, y: tip.y - uy * L };
   const S = SHOULDER[h], E = armIK(S, H, UPPER, FORE, h), deg = Math.atan2(uy, ux) * 180 / Math.PI;
-  g.querySelector('.sleeve').setAttribute('d', `M${f1(S.x)} ${f1(S.y)}L${f1(E.x)} ${f1(E.y)}`);
-  g.querySelector('.fore').setAttribute('d', `M${f1(E.x)} ${f1(E.y)}L${f1(H.x)} ${f1(H.y)}`);
+  for (const el of g.querySelectorAll('.sleeve')) el.setAttribute('d', `M${f1(S.x)} ${f1(S.y)}L${f1(E.x)} ${f1(E.y)}`);
+  for (const el of g.querySelectorAll('.fore')) el.setAttribute('d', `M${f1(E.x)} ${f1(E.y)}L${f1(H.x)} ${f1(H.y)}`);
   const cx = E.x + (H.x - E.x) * 0.72, cy = E.y + (H.y - E.y) * 0.72;
   g.querySelector('.cuff').setAttribute('d', `M${f1(cx)} ${f1(cy)}L${f1(cx + (H.x - E.x) * 0.06)} ${f1(cy + (H.y - E.y) * 0.06)}`);
   g.querySelector('.stickg').setAttribute('transform', `translate(${f1(H.x)} ${f1(H.y)}) rotate(${deg.toFixed(1)}) scale(${len.toFixed(3)} 1)`);
