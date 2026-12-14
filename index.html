@@ -95,12 +95,38 @@ h1{font-family:Anton,Archivo,sans-serif;font-weight:400}
 #tabs button{flex:1;font-weight:700;background:transparent;box-shadow:none;min-height:40px;color:var(--mute)}
 #tabs button[aria-selected=true]{background:var(--red);color:#fff;box-shadow:0 4px 14px rgba(227,52,47,.35)}
 #views{overflow:hidden;position:relative}
-#kitview{height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto;align-items:center}
+#kitview{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
 #bigwrap{position:relative;height:100%;min-height:0;overflow:hidden}
 #bigkit{position:absolute;inset:0;padding:4px 6px;z-index:1}
 #cymlight{position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(70% 40% at 50% 10%,rgba(var(--spot),.35),transparent 70%);opacity:0}
-#kitview .kit{display:block;width:100%;height:100%}
-#kitbot{position:relative;z-index:2;display:grid;grid-template-rows:auto clamp(96px,22dvh,160px);gap:6px;padding:8px;background:var(--panel);border-top:1px solid var(--line)}
+#kitview .kit,#kitview .pov{display:block;width:100%;height:100%}
+/* drummer's view */
+.pov .rug{fill:url(#pvRug)}
+.pov .stand{stroke:#6d6a70;stroke-width:3;stroke-linecap:round}
+.pov .shadow{fill:rgba(0,0,0,.45)}
+.pov .shell{fill:#c8221b}
+.pov .lug{fill:#d6d3cf}
+.pov .hoop{fill:none;stroke:#e9e7e3;stroke-width:2.5}
+.pov .head{fill:#e8e0cf}
+.pov .head.white{fill:#f6f3ec}
+.pov .wear{fill:rgba(60,40,20,.12)}
+.pov .dot{fill:rgba(60,40,20,.10)}
+.pov .brass{fill:url(#pvBrass)}
+.pov .groove{fill:none;stroke:rgba(110,70,10,.35);stroke-width:1}
+.pov .bell{fill:#c08f34;stroke:rgba(90,60,10,.4)}
+.pov .nut{fill:#2c2a2e}
+.pov .hl{fill:#ff8a00;opacity:0;pointer-events:none}
+.pov .cym .hl{fill:#ffe08a}
+.pov .spark{fill:#ffd34d;opacity:0;transform-box:fill-box;transform-origin:center}
+.pov .kickshade{fill:url(#pvKick)}
+.pov .hoopline{stroke:#e2dfda;stroke-width:3}
+.pov .rod{fill:#b9b6b2}.pov .ball{fill:#f2efe9;stroke:#999}
+.pov .pedal{fill:#8d8a86}
+.pov .wood{fill:#e2b87a;stroke:#a57a3c;stroke-width:.6}
+.pov .tip{fill:#f6e2bd}
+.pov .glove{fill:#2a282e;stroke:#48454d;stroke-width:2}
+.pov .pvmv,.pov #pv-beater{transform-box:view-box}
+#kitbot{position:relative;z-index:2;display:grid;grid-template-rows:auto clamp(96px,24dvh,190px);gap:6px;padding:6px 8px 8px;background:var(--panel);border-bottom:1px solid var(--line)}
 .seg.mini{flex:none;width:min(260px,70%)}
 .seg.mini button{min-height:34px;font-size:14px}
 #scoreview{height:100%;overflow:auto;background:var(--panel)}
@@ -201,8 +227,8 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
   #ctl .row:last-child{flex-wrap:wrap}
   #play{width:48px;height:48px}
   /* kit and the scrolling panel side by side on the stage */
-  #kitview{grid-template-rows:none;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
-  #kitbot{border-top:0;border-left:1px solid var(--line);grid-template-rows:auto minmax(0,1fr)}
+  #kitview{grid-template-rows:none;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+  #kitbot{border-bottom:0;border-right:1px solid var(--line);grid-template-rows:auto minmax(0,1fr)}
   .seg.mini{width:100%}
   #rollhint{display:none}
   #rollbar{padding:6px 8px}
@@ -228,7 +254,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
     <ul id="list"></ul>
     <p class="empty" id="noSongs">Aucun morceau pour l'instant : importe ton premier son.</p>
   </section>
-  <p class="ver">Version du 14 décembre, 15 h 20</p>
+  <p class="ver">Version du 14 décembre, 20 h 45</p>
 </main>
 
 <div id="song" hidden>
@@ -245,12 +271,12 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
   </nav>
   <div id="views">
     <section id="kitview">
-      <div id="bigwrap" class="stage"><div class="fx"><div class="beams"><i class="beam b1"></i><i class="beam b2"></i><i class="beam b3"></i></div><i class="haze"></i></div><i id="stagelight"></i><i id="cymlight"></i><i id="sidelight"></i><div id="bigkit"></div></div>
       <div id="kitbot">
         <div class="seg mini" role="group" aria-label="Sous la batterie"><button id="kbNotes" aria-pressed="true">Partition</button><button id="kbLanes" aria-pressed="false">Pistes</button></div>
         <div id="kbLongWrap" class="longwrap"><div id="kbLong" class="long"></div><i class="hitline"></i></div>
         <div id="kbLanesWrap" class="laneswrap" hidden><canvas id="kbCanvas"></canvas></div>
       </div>
+      <div id="bigwrap" class="stage"><div class="fx"><div class="beams"><i class="beam b1"></i><i class="beam b2"></i><i class="beam b3"></i></div><i class="haze"></i></div><i id="stagelight"></i><i id="cymlight"></i><i id="sidelight"></i><div id="bigkit"></div></div>
     </section>
     <section id="rollview" hidden>
       <div id="rollbar">
@@ -311,7 +337,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
   </div>
   <div class="row" id="renameRow" hidden><input id="nameIn" style="flex:1;min-height:44px;border-radius:12px;border:0;box-shadow:inset 0 0 0 1px var(--line);background:var(--panel);padding:0 10px;font-size:16px"><button id="nameSet" class="main">OK</button></div>
   <div class="row"><button id="mClose" class="main more">Fermer</button></div>
-  <p class="credit">Version du 14 décembre, 15 h 20. Détection par le réseau ADTOF (Zehren et al.), licence CC BY-NC-SA 4.0.</p>
+  <p class="credit">Version du 14 décembre, 20 h 45. Détection par le réseau ADTOF (Zehren et al.), licence CC BY-NC-SA 4.0.</p>
 </div>
 
 <div id="busy" hidden><strong id="busyT">Analyse…</strong><div class="bar"><i id="busyB"></i></div><span id="busyP" class="hint"></span></div>
@@ -1034,6 +1060,117 @@ function nextHits(score, t, win = 0.35) {
 return { KIT_LABELS, padId, padClip, renderKit, flash, nextHits };
 })();
 
+// ---- povkit.js ----
+const { POV_PADS, HANDS, assignHands, stickPose, renderPovKit, povStrike, povFlash } = (() => {
+// The kit seen from the drummer's seat, drawn in SVG: two sticks and the kick pedal play every hit.
+const POV_PADS = {
+  crash: { x: 82, y: 70, r: 54, kind: 'cym' },
+  ride: { x: 344, y: 104, r: 56, kind: 'cym' },
+  hhc: { x: 54, y: 190, r: 46, kind: 'cym' },
+  tom1: { x: 168, y: 120, r: 36, kind: 'drum' },
+  tom2: { x: 247, y: 118, r: 38, kind: 'drum' },
+  snare: { x: 142, y: 216, r: 44, kind: 'drum' },
+  tomf: { x: 300, y: 224, r: 50, kind: 'drum' },
+  kick: { x: 200, y: 292, r: 40, kind: 'kick' },
+};
+const HANDS = { L: { x: 146, y: 336 }, R: { x: 262, y: 336 } };
+const REST = { L: { x: 160, y: 258 }, R: { x: 86, y: 226 } }; // rock grip: right hand crossed over to the hi-hat
+const PREF = { hhc: 'R', hho: 'R', ride: 'R', crash: 'R', tomf: 'R', snare: 'L', tom1: 'L', tom2: 'L' };
+const padOf = inst => (inst === 'hho' ? 'hhc' : inst);
+
+// Which stick plays what when several instruments sound together.
+function assignHands(insts) {
+  const out = { foot: insts.includes('kick') };
+  for (const i of insts) {
+    if (i === 'kick' || !(padOf(i) in POV_PADS)) continue;
+    const pref = PREF[i] || 'R', other = pref === 'R' ? 'L' : 'R';
+    if (!out[pref]) out[pref] = i; else if (!out[other]) out[other] = i;
+  }
+  return out;
+}
+function stickPose(hand, tip) {
+  const dx = tip.x - hand.x, dy = tip.y - hand.y;
+  return { deg: Math.atan2(dy, dx) * 180 / Math.PI, len: Math.hypot(dx, dy) };
+}
+const poseCss = (h, tip) => { const p = stickPose(HANDS[h], tip); return `translate(${HANDS[h].x}px,${HANDS[h].y}px) rotate(${p.deg.toFixed(2)}deg) scale(${(p.len / 100).toFixed(4)},1)`; };
+// where a stick lands: a little toward the drummer from the pad's centre
+const strikePoint = (h, id) => { const p = POV_PADS[padOf(id)]; return { x: p.x + (h === 'L' ? 6 : -6), y: p.y + p.r * 0.25 }; };
+
+function lugs(x, y, r, n) {
+  let s = '';
+  for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, cx = x + Math.cos(a) * (r + 1.5), cy = y + Math.sin(a) * (r + 1.5); s += `<rect x="${(cx - 2.5).toFixed(1)}" y="${(cy - 2.5).toFixed(1)}" width="5" height="5" rx="1.2" class="lug" transform="rotate(${(a * 180 / Math.PI).toFixed(0)} ${cx.toFixed(1)} ${cy.toFixed(1)})"/>`; }
+  return s;
+}
+const sparks = (x, y, r) => [0, 1, 2, 3, 4].map(i => { const a = -Math.PI / 2 + (i - 2) * 0.55, d = r * 0.55; return `<g transform="translate(${(x + Math.cos(a) * d).toFixed(1)} ${(y + Math.sin(a) * d).toFixed(1)})"><path class="spark" d="M0 -6L1.6 -1.6 6 0 1.6 1.6 0 6 -1.6 1.6 -6 0 -1.6 -1.6Z"/></g>`; }).join('');
+
+function drum(id, { x, y, r }) {
+  const snare = id === 'snare';
+  return `<g id="pv-${id}" class="pv drum" data-inst="${id}"><g class="pvmv" style="transform-origin:${x}px ${y}px">` +
+    `<circle cx="${x}" cy="${y + 4}" r="${r + 3}" class="shadow"/>` +
+    `<circle cx="${x}" cy="${y}" r="${r}" class="shell"/>${lugs(x, y, r, snare ? 10 : 8)}` +
+    `<circle cx="${x}" cy="${y}" r="${r - 5}" class="hoop"/><circle cx="${x}" cy="${y}" r="${r - 7}" class="head${snare ? ' white' : ''}"/>` +
+    (snare ? `<ellipse cx="${x - 4}" cy="${y + 6}" rx="${r * 0.3}" ry="${r * 0.22}" class="wear"/>` : `<circle cx="${x}" cy="${y}" r="${r * 0.28}" class="dot"/>`) +
+    `<circle cx="${x}" cy="${y}" r="${r - 7}" class="hl"/>${sparks(x, y, r)}</g></g>`;
+}
+function cymbal(id, { x, y, r }) {
+  return `<g id="pv-${id}" class="pv cym" data-inst="${id}"><g class="pvmv" style="transform-origin:${x}px ${y}px">` +
+    `<circle cx="${x}" cy="${y + 5}" r="${r}" class="shadow"/>` +
+    `<circle cx="${x}" cy="${y}" r="${r}" class="brass"/>` +
+    [0.82, 0.64, 0.46].map(k => `<circle cx="${x}" cy="${y}" r="${(r * k).toFixed(1)}" class="groove"/>`).join('') +
+    `<circle cx="${x}" cy="${y}" r="${r * 0.2}" class="bell"/><circle cx="${x}" cy="${y}" r="3.2" class="nut"/>` +
+    `<circle cx="${x}" cy="${y}" r="${r}" class="hl"/>${sparks(x, y, r)}</g></g>`;
+}
+
+function renderPovKit() {
+  const P = POV_PADS;
+  const kick = `<g id="pv-kick" class="pv kickg" data-inst="kick"><g class="pvmv" style="transform-origin:200px 240px">` +
+    `<rect x="152" y="150" width="96" height="148" rx="10" class="shell"/>` +
+    `<rect x="152" y="150" width="96" height="148" rx="10" class="kickshade"/>` +
+    `<path d="M152 176h96M152 272h96" class="hoopline"/>` +
+    `<ellipse cx="200" cy="298" rx="48" ry="11" class="head"/><ellipse cx="200" cy="298" rx="48" ry="11" class="hl"/></g>` +
+    `<g id="pv-beater"><rect x="198" y="300" width="4" height="22" rx="2" class="rod"/><circle cx="200" cy="303" r="7" class="ball"/></g>` +
+    `<rect x="186" y="316" width="28" height="12" rx="3" class="pedal"/></g>`;
+  const stick = h => `<g id="stick-${h}" class="stick" style="transform:${poseCss(h, REST[h])}"><path d="M0 -5.5L92 -3.2Q102 0 92 3.2L0 5.5Z" class="wood"/><path d="M90 -3.4Q102 0 90 3.4Z" class="tip"/></g>`;
+  const hand = h => `<circle cx="${HANDS[h].x}" cy="${HANDS[h].y}" r="19" class="glove"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="pov" viewBox="0 0 400 352" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Batterie vue du batteur">` +
+    `<defs><radialGradient id="pvBrass" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#f6d58a"/><stop offset=".55" stop-color="#d4a446"/><stop offset="1" stop-color="#9c6f1f"/></radialGradient>` +
+    `<linearGradient id="pvKick" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset=".6" stop-color="#000" stop-opacity="0"/></linearGradient>` +
+    `<radialGradient id="pvRug" cx="50%" cy="55%" r="60%"><stop offset="0" stop-color="#3a1c22"/><stop offset="1" stop-color="#3a1c22" stop-opacity="0"/></radialGradient></defs>` +
+    `<ellipse cx="200" cy="200" rx="190" ry="130" class="rug"/>` +
+    `<line x1="54" y1="190" x2="34" y2="340" class="stand"/><line x1="344" y1="104" x2="384" y2="340" class="stand"/><line x1="82" y1="70" x2="20" y2="320" class="stand"/>` +
+    kick + drum('tom1', P.tom1) + drum('tom2', P.tom2) + drum('tomf', P.tomf) + drum('snare', P.snare) +
+    cymbal('crash', P.crash) + cymbal('ride', P.ride) + cymbal('hhc', P.hhc) +
+    stick('L') + stick('R') + hand('L') + hand('R') + `</svg>`;
+}
+
+// Browser: animate one moment (all instruments struck together).
+const DOWN = 0.4; // fraction of the stroke spent going down
+function povStrike(root, insts, ms = 170) {
+  if (!root || !root.querySelector) return;
+  const a = assignHands(insts);
+  for (const h of ['L', 'R']) {
+    const id = a[h]; if (!id) continue;
+    const el = root.querySelector('#stick-' + h); if (!el?.animate) continue;
+    for (const an of el.getAnimations()) an.cancel();
+    const rest = poseCss(h, REST[h]), up = poseCss(h, { x: REST[h].x + (h === 'L' ? -4 : 4), y: REST[h].y + 14 }), hit = poseCss(h, strikePoint(h, id));
+    el.animate([{ transform: rest }, { transform: up, offset: 0.15 }, { transform: hit, offset: DOWN }, { transform: rest }], { duration: ms, easing: 'ease-in-out' });
+  }
+  if (a.foot) root.querySelector('#pv-beater')?.animate?.([{ transform: 'none' }, { transform: 'translateY(-12px)', offset: DOWN }, { transform: 'none' }], { duration: ms, easing: 'ease-in-out' });
+}
+// the struck pad flashes orange, throws sparks and gives a little
+function povFlash(root, inst) {
+  const g = root?.querySelector?.('#pv-' + padOf(inst)); if (!g?.animate) return;
+  const cym = g.classList.contains('cym');
+  g.querySelector('.hl')?.animate([{ opacity: 0.85 }, { opacity: 0 }], { duration: cym ? 420 : 260, easing: 'ease-out' });
+  g.querySelector('.pvmv')?.animate(cym
+    ? [{ transform: 'none' }, { transform: 'rotate(-6deg) scale(.97)', offset: 0.15 }, { transform: 'rotate(3deg)', offset: 0.45 }, { transform: 'none' }]
+    : [{ transform: 'none' }, { transform: 'scale(.95)', offset: 0.2 }, { transform: 'none' }], { duration: cym ? (inst === 'hho' ? 900 : 600) : 200, easing: 'ease-out' });
+  g.querySelectorAll('.spark').forEach((s, i) => s.animate([{ opacity: 1, transform: 'scale(.4)' }, { opacity: 0, transform: `translate(${(i - 2) * 3}px,${-10 - (i % 2) * 4}px) scale(1.2)` }], { duration: 380, easing: 'ease-out' }));
+}
+
+return { POV_PADS, HANDS, assignHands, stickPose, renderPovKit, povStrike, povFlash };
+})();
+
 // ---- store.js ----
 const { mergeSongs } = (() => {
 // Merge local and remote song documents: newest `updated` wins; deleted ids never come back.
@@ -1549,6 +1686,7 @@ const {  } = (() => {
 
 
 
+
 const $ = id => document.getElementById(id);
 const EDIT_ORDER = ['crash', 'ride', 'hho', 'hhc', 'tom1', 'tom2', 'snare', 'tomf', 'kick'];
 const fmt = s => { s = Math.max(0, s || 0); return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; };
@@ -1755,7 +1893,7 @@ function openSong(s, blob) {
   if (blob) { audio.src = URL.createObjectURL(blob); audio.load(); }
   audio.playbackRate = +$('speed').value;
   lastT = 0; lastBeat = -1;
-  $('bigkit').innerHTML = renderKit('b');
+  $('bigkit').innerHTML = renderPovKit();
   updBpm(); tab('kit');
   cands = null; setSensUI();
   idb('get', 'c:' + s.id).then(v => { if (song !== s || !v) return; try { cands = JSON.parse(v).map(([t, cls, p, inst]) => ({ t, cls, p, inst })); } catch { cands = null; } setSensUI(); });
@@ -1848,7 +1986,7 @@ $('lanes').onclick = ev => {
   if (step < 0 || !lane) return;
   const on = lane.insts.find(i => has(song.score, step, i));
   pushHistory(); toggle(song.score, step, on || lane.insts[0]); saveSong(song);
-  if (!on) flash($('bigkit'), lane.insts[0]);
+  if (!on) { povStrike($('bigkit'), [lane.insts[0]]); povFlash($('bigkit'), lane.insts[0]); }
   renderAll();
 };
 
@@ -1968,7 +2106,10 @@ function frame() {
   if (!audio.paused) {
     if (t >= lastT && t - lastT < 0.6) {
       const kit = $('bigkit');
-      for (const e of eventsBetween(song.score, lastT, t)) for (const i of e.insts) { flash(kit, i); stageFlash(i); }
+      for (const e of eventsBetween(song.score, lastT, t)) for (const i of e.insts) { povFlash(kit, i); stageFlash(i); }
+      // sticks start a little early so they land on the beat
+      const lead = 0.068 * (audio.playbackRate || 1);
+      for (const e of eventsBetween(song.score, lastT + lead, t + lead)) povStrike(kit, [...e.insts]);
       if (metroOn) {
         const b = Math.floor(timeToStep(song.score, t) / STEPS_PER_BEAT + 1e-6);
         if (b !== lastBeat && b >= 0 && lastBeat !== -1) click(b % 4 === 0);
@@ -2021,7 +2162,7 @@ $('chips').onclick = ev => {
   pushHistory(); toggle(song.score, selStep, b.dataset.inst);
   const top = $('scoreview').scrollTop; renderAll(); $('scoreview').scrollTop = top;
   fillChips(); markSel(); saveSong(song);
-  if (has(song.score, selStep, b.dataset.inst)) flash($('bigkit'), b.dataset.inst);
+  if (has(song.score, selStep, b.dataset.inst)) { povStrike($('bigkit'), [b.dataset.inst]); povFlash($('bigkit'), b.dataset.inst); }
 };
 $('ePrev').onclick = () => openEdit(selStep - 1);
 $('eNext').onclick = () => openEdit(selStep + 1);
