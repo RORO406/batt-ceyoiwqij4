@@ -136,6 +136,14 @@ h1{font-family:Anton,Archivo,sans-serif;font-weight:400}
 .pov .hand{fill:#e7b58f;stroke:#3a2214;stroke-width:2.2}
 .pov .knuckle{fill:none;stroke:#8a5a3c;stroke-width:1.4;stroke-linecap:round}
 .pov .pvmv,.pov #pv-beater{transform-box:view-box}
+/* the same arms over the kit photo (photo pixels are ~1.9x bigger) */
+.kit .arms .sleeve,.kit .arms .fore,.kit .arms .cuff{fill:none;stroke-linecap:round}
+.kit .arms .sleeve{stroke:#2f5d9e;stroke-width:50}.kit .arms .fore{stroke:#3a6fb8;stroke-width:38}
+.kit .arms .sleeve.o,.kit .arms .fore.o{stroke:#141218}.kit .arms .sleeve.o{stroke-width:58}.kit .arms .fore.o{stroke-width:46}
+.kit .arms .cuff{stroke:#24497c;stroke-width:41;stroke-linecap:butt}
+.kit .arms .wood{fill:#e9be7f;stroke:#4a2f10;stroke-width:1.2}.kit .arms .tip{fill:#f8e6c4}
+.kit .arms .hand{fill:#e7b58f;stroke:#3a2214;stroke-width:2}.kit .arms .knuckle{fill:none;stroke:#8a5a3c;stroke-width:1.3;stroke-linecap:round}
+.kit .arms{pointer-events:none}
 #kitbot{position:relative;z-index:2;display:grid;grid-template-rows:auto clamp(96px,24dvh,190px);gap:6px;padding:6px 8px 8px;background:var(--panel);border-bottom:1px solid var(--line)}
 .seg.mini{flex:none;width:min(260px,70%)}
 .seg.mini button{min-height:34px;font-size:14px}
@@ -264,7 +272,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
     <ul id="list"></ul>
     <p class="empty" id="noSongs">Aucun morceau pour l'instant : importe ton premier son.</p>
   </section>
-  <p class="ver">Version du 14 décembre, 20 h 55</p>
+  <p class="ver">Version du 14 décembre, 22 h 30</p>
 </main>
 
 <div id="song" hidden>
@@ -347,7 +355,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
   </div>
   <div class="row" id="renameRow" hidden><input id="nameIn" style="flex:1;min-height:44px;border-radius:12px;border:0;box-shadow:inset 0 0 0 1px var(--line);background:var(--panel);padding:0 10px;font-size:16px"><button id="nameSet" class="main">OK</button></div>
   <div class="row"><button id="mClose" class="main more">Fermer</button></div>
-  <p class="credit">Version du 14 décembre, 20 h 55. Détection par le réseau ADTOF (Zehren et al.), licence CC BY-NC-SA 4.0.</p>
+  <p class="credit">Version du 14 décembre, 22 h 30. Détection par le réseau ADTOF (Zehren et al.), licence CC BY-NC-SA 4.0.</p>
 </div>
 
 <div id="busy" hidden><strong id="busyT">Analyse…</strong><div class="bar"><i id="busyB"></i></div><span id="busyP" class="hint"></span></div>
@@ -996,82 +1004,8 @@ const PHOTO = "data:image/webp;base64,UklGRogDAQBXRUJQVlA4WAoAAAAQAAAAPQMAbQIAQU
 return { PHOTO };
 })();
 
-// ---- kit.js ----
-const { KIT_LABELS, padId, padClip, renderKit, flash, nextHits } = (() => {
-// Top view of a drum kit; pads light up when hit.
-
-
-const KIT_LABELS = {
-  kick: 'Grosse caisse', snare: 'Caisse claire', hhc: 'Charley', hho: 'Charley ouvert',
-  crash: 'Crash', ride: 'Ride', tom1: 'Tom 1', tom2: 'Tom 2', tomf: 'Tom basse',
-};
-const padId = inst => (inst === 'hho' ? 'hhc' : inst);
-
-// Pads on the user's kit photo (830x622 px). clip: the region that moves; head: the area that lights up;
-// origin: pivot of the motion (stand top for cymbals, centre for drums).
-// clip outlines follow each drum's shell (top ellipse, body, bottom ellipse) or each cymbal's ellipse.
-const PADS = [
-  { id: 'kick', kind: 'drum', clip: 'M268 400a97 100 0 1 0 194 0a97 100 0 1 0 -194 0Z', head: [365, 400, 92, 96], origin: [365, 400] },
-  { id: 'tom1', kind: 'drum', clip: 'M263 187a55 12 0 0 1 110 0V283a55 10 0 0 1 -110 0Z', head: [318, 190, 52, 13], origin: [318, 232] },
-  { id: 'tom2', kind: 'drum', clip: 'M376 192a64 14 0 0 1 128 0V293a64 10 0 0 1 -128 0Z', head: [440, 198, 61, 15], origin: [440, 240] },
-  { id: 'snare', kind: 'drum', clip: 'M174 282a80 22 0 0 1 162 0V345a81 16 0 0 1 -162 0Z', head: [254, 280, 77, 19], origin: [254, 308] },
-  { id: 'tomf', kind: 'drum', clip: 'M447 272a80 17 0 0 1 160 0V430a80 12 0 0 1 -160 0Z', head: [527, 280, 76, 18], origin: [527, 348] },
-  { id: 'crash', kind: 'cym', clip: 'M135 79a82 21 0 1 0 164 0a82 21 0 1 0 -164 0Z', head: [217, 79, 82, 18], origin: [217, 68] },
-  { id: 'ride', kind: 'cym', clip: 'M497 168a106 29 0 1 0 212 0a106 29 0 1 0 -212 0Z', head: [603, 168, 104, 25], origin: [600, 150] },
-  { id: 'hhc', kind: 'cym hat', clip: 'M40 190a78 15 0 1 0 156 0a78 15 0 1 0 -156 0Z', head: [118, 188, 76, 12], origin: [120, 178] },
-];
-// Outline of a pad on the photo (SVG path in photo pixels); 'hh' is the hi-hat.
-const padClip = id => PADS.find(p => p.id === (id === 'hh' ? 'hhc' : id))?.clip;
-const BEATER = 'M357 414a11 11 0 1 0 22 0a11 11 0 1 0 -22 0ZM365 420h7v46h-7Z'; // ball and shaft
-
-// ns keeps ids unique when the kit is drawn twice in one page.
-function renderKit(ns = 'k') {
-  const clips = PADS.map(p => `<clipPath id="${ns}c-${p.id}"><path d="${p.clip}"/></clipPath>`).join('') + `<clipPath id="${ns}c-beater"><path d="${BEATER}"/></clipPath>`;
-  const pads = PADS.map(({ id, kind, head: [cx, cy, rx, ry], origin: [ox, oy] }) =>
-    `<g id="pad-${id}" class="pad ${kind}" data-inst="${id}">` +
-    `<g class="mv" style="transform-origin:${ox}px ${oy}px"><use href="#${ns}ph" clip-path="url(#${ns}c-${id})"/><ellipse class="glow" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/></g>` +
-    (id === 'kick' ? `<g class="beater"><use href="#${ns}ph" clip-path="url(#${ns}c-beater)"/></g>` : '') +
-    `<ellipse class="soon" cx="${cx}" cy="${cy}" rx="${rx + 6}" ry="${ry + 5}"/>` +
-    `<title>${KIT_LABELS[id]}</title></g>`).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="kit photo" viewBox="28 42 776 532" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Batterie">` +
-    `<defs><image id="${ns}ph" href="${PHOTO}" width="830" height="622"/>${clips}</defs>` +
-    `<use href="#${ns}ph"/>${pads}</svg>`;
-}
-
-// Browser: flash a pad (restarts the CSS animation on every hit).
-// Motions in photo pixels (the photo is 830 px wide, shown ~360 px on a phone, so they must be big).
-const MOVES = {
-  drum: [[{ transform: 'none' }, { transform: 'translateY(12px) scale(1.07,0.93)', offset: 0.25 }, { transform: 'translateY(-4px) scale(0.98,1.03)', offset: 0.6 }, { transform: 'none' }], 280],
-  kick: [[{ transform: 'none' }, { transform: 'scale(1.08)', offset: 0.3 }, { transform: 'none' }], 260],
-  cym: [[{ transform: 'none' }, { transform: 'rotate(-11deg)', offset: 0.12 }, { transform: 'rotate(7deg)', offset: 0.32 }, { transform: 'rotate(-4deg)', offset: 0.52 }, { transform: 'rotate(2deg)', offset: 0.72 }, { transform: 'none' }], 850],
-  hat: [[{ transform: 'none' }, { transform: 'translateY(8px) rotate(-4deg)', offset: 0.35 }, { transform: 'none' }], 200],
-};
-// Browser: animate a pad. Uses the Web Animations API so it plays even when the phone asks
-// pages for reduced motion (Samsung's "remove animations" / battery saver): the user asked for it.
-function flash(root, inst) {
-  const el = root.querySelector('#pad-' + padId(inst));
-  if (!el || !el.animate) return;
-  const id = padId(inst);
-  const [frames, ms] = id === 'kick' ? MOVES.kick : id === 'hhc' ? (inst === 'hho' ? [MOVES.cym[0], 1300] : MOVES.hat) : el.classList.contains('cym') ? MOVES.cym : MOVES.drum;
-  const mv = el.querySelector('.mv'), glow = el.querySelector('.glow'), beater = el.querySelector('.beater');
-  for (const a of el.getAnimations?.({ subtree: true }) || []) a.cancel();
-  mv?.animate(frames, { duration: ms, easing: 'ease-out' });
-  glow?.animate([{ opacity: 0.85 }, { opacity: 0 }], { duration: 320, easing: 'ease-out' });
-  beater?.animate([{ transform: 'none' }, { transform: 'translateY(-18px)', offset: 0.4 }, { transform: 'none' }], { duration: 200, easing: 'ease-out' });
-}
-
-// Hits coming in the next `win` seconds after t, nearest first.
-function nextHits(score, t, win = 0.35) {
-  const out = [];
-  for (const e of eventsBetween(score, t + 1e-6, t + win)) for (const inst of e.insts) out.push({ inst, inMs: (e.t - t) * 1000, step: e.step });
-  return out;
-}
-
-return { KIT_LABELS, padId, padClip, renderKit, flash, nextHits };
-})();
-
 // ---- povkit.js ----
-const { POV_PADS, HANDS, assignHands, stickPose, armIK, strokeAt, renderPovKit, povStrike, povDraw, povFlash } = (() => {
+const { POV_PADS, HANDS, assignHands, stickPose, armIK, strokeAt, POV_GEOM, PHOTO_GEOM, renderPovKit, armsSvg, povStrike, povDraw, povFlash } = (() => {
 // The kit seen from the drummer's seat, drawn in SVG: two sticks and the kick pedal play every hit.
 const POV_PADS = {
   crash: { x: 80, y: 66, r: 58, kind: 'cym' },
@@ -1129,7 +1063,19 @@ function strokeAt(rest, hit, p) {
   return { tip: rest, len: 1 };
 }
 // where a stick lands: a little toward the drummer from the pad's centre
-const strikePoint = (h, id) => { const p = POV_PADS[padOf(id)]; return { x: p.x + (h === 'L' ? 8 : -8), y: p.y + p.r * 0.18 }; };
+// Arm rigs: the drawn drummer's view, and the user's kit photo (taken from behind the kit, 830x622 px).
+const POV_GEOM = {
+  rest: REST, shoulder: SHOULDER, anchor: ANCHOR, upper: UPPER, fore: FORE, stick: STICK, k: 1,
+  target: (h, id) => { const p = POV_PADS[padOf(id)]; return { x: p.x + (h === 'L' ? 8 : -8), y: p.y + p.r * 0.18 }; },
+};
+const PHOTO_T = { snare: [254, 288], tom1: [318, 194], tom2: [440, 202], tomf: [527, 286], crash: [217, 84], ride: [603, 172], hhc: [118, 192] };
+const PHOTO_GEOM = {
+  rest: { L: { x: 268, y: 318 }, R: { x: 150, y: 226 } },
+  shoulder: { L: { x: 240, y: 760 }, R: { x: 540, y: 760 } },
+  anchor: { L: { x: 226, y: 620 }, R: { x: 520, y: 620 } },
+  upper: 150, fore: 150, stick: 190, k: 1.45,
+  target: (h, id) => { const [x, y] = PHOTO_T[padOf(id)] || PHOTO_T.snare; return { x: x + (h === 'L' ? 12 : -12), y }; },
+};
 
 const RY = 0.56, CY = 0.4; // how flat a drum head / a cymbal looks from the seat
 const sparks = (x, y, r) => [0, 1, 2, 3, 4].map(i => { const a = -Math.PI / 2 + (i - 2) * 0.55, d = r * 0.55; return `<g transform="translate(${(x + Math.cos(a) * d).toFixed(1)} ${(y + Math.sin(a) * d * RY).toFixed(1)})"><path class="spark" d="M0 -6L1.6 -1.6 6 0 1.6 1.6 0 6 -1.6 1.6 -6 0 -1.6 -1.6Z"/></g>`; }).join('');
@@ -1170,9 +1116,6 @@ function renderPovKit() {
     `<ellipse cx="200" cy="302" rx="49" ry="12.5" class="hl"/></g>` +
     `<g id="pv-beater"><rect x="198" y="300" width="4" height="22" rx="2" class="rod"/><circle cx="200" cy="303" r="7" class="ball"/></g>` +
     `<rect x="186" y="316" width="28" height="12" rx="3" class="pedal"/></g>`;
-  const arm = h => `<g id="arm-${h}" class="arm"><path class="sleeve o" d=""/><path class="fore o" d=""/><path class="sleeve" d=""/><path class="fore" d=""/><path class="cuff" d=""/>` +
-    `<g class="stickg"><path d="M-14 -5.5L92 -3.2Q102 0 92 3.2L-14 5.5Z" class="wood"/><path d="M90 -3.4Q102 0 90 3.4Z" class="tip"/></g>` +
-    `<g class="handg"><ellipse rx="15" ry="12" class="hand"/><path d="M-6 -11Q2 -14 9 -9M-8 -4Q2 -8 12 -3M-8 3Q2 0 12 4" class="knuckle"/></g></g>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" class="pov" viewBox="0 0 400 392" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Batterie vue du batteur">` +
     `<defs><radialGradient id="pvBrass" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#f6d58a"/><stop offset=".55" stop-color="#d4a446"/><stop offset="1" stop-color="#9c6f1f"/></radialGradient>` +
     `<linearGradient id="pvKick" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset=".6" stop-color="#000" stop-opacity="0"/></linearGradient>` +
@@ -1181,40 +1124,47 @@ function renderPovKit() {
     `<line x1="54" y1="190" x2="34" y2="340" class="stand"/><line x1="344" y1="104" x2="384" y2="340" class="stand"/><line x1="82" y1="70" x2="20" y2="320" class="stand"/>` +
     kick + drum('tom1', P.tom1) + drum('tom2', P.tom2) + drum('tomf', P.tomf) + drum('snare', P.snare) +
     cymbal('crash', P.crash) + cymbal('ride', P.ride) + cymbal('hhc', P.hhc) +
-    arm('L') + arm('R') + `</svg>`;
+    armsSvg() + `</svg>`;
+}
+// The two arms (outline, sleeve, forearm, cuff, stick, hand), positioned every frame by povDraw.
+function armsSvg(cls = '') {
+  const arm = h => `<g id="arm-${h}" class="arm"><path class="sleeve o" d=""/><path class="fore o" d=""/><path class="sleeve" d=""/><path class="fore" d=""/><path class="cuff" d=""/>` +
+    `<g class="stickg"><path d="M-14 -5.5L92 -3.2Q102 0 92 3.2L-14 5.5Z" class="wood"/><path d="M90 -3.4Q102 0 90 3.4Z" class="tip"/></g>` +
+    `<g class="handg"><ellipse rx="15" ry="12" class="hand"/><path d="M-6 -11Q2 -14 9 -9M-8 -4Q2 -8 12 -3M-8 3Q2 0 12 4" class="knuckle"/></g></g>`;
+  return `<g class="arms ${cls}">${arm('L') + arm('R')}</g>`;
 }
 
 // Browser: strokes are queued per hand and drawn every frame by povDraw (arms follow the stick).
 const STROKES = new WeakMap();
-function povStrike(root, insts, ms = 170) {
+function povStrike(root, insts, ms = 170, G = POV_GEOM) {
   if (!root || !root.querySelector) return;
   const a = assignHands(insts), now = performance.now();
   let st = STROKES.get(root); if (!st) STROKES.set(root, st = {});
-  for (const h of ['L', 'R']) if (a[h]) st[h] = { start: now, ms, hit: strikePoint(h, a[h]) };
+  for (const h of ['L', 'R']) if (a[h]) st[h] = { start: now, ms, hit: G.target(h, a[h]) };
   if (a.foot) root.querySelector('#pv-beater')?.animate?.([{ transform: 'none' }, { transform: 'translateY(-12px)', offset: DOWN }, { transform: 'none' }], { duration: ms, easing: 'ease-in-out' });
 }
 const DOWN = 0.4;
 const f1 = v => v.toFixed(1);
-function drawArm(g, h, tip, len) {
+function drawArm(g, h, tip, len, G) {
   // the hand slides along the line from the anchor to the tip so the stick keeps its length
-  const A = ANCHOR[h], dx = tip.x - A.x, dy = tip.y - A.y, dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl;
-  const L = STICK * len, H = { x: tip.x - ux * L, y: tip.y - uy * L };
-  const S = SHOULDER[h], E = armIK(S, H, UPPER, FORE, h), deg = Math.atan2(uy, ux) * 180 / Math.PI;
+  const A = G.anchor[h], dx = tip.x - A.x, dy = tip.y - A.y, dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl;
+  const L = G.stick * len, H = { x: tip.x - ux * L, y: tip.y - uy * L };
+  const S = G.shoulder[h], E = armIK(S, H, G.upper, G.fore, h), deg = Math.atan2(uy, ux) * 180 / Math.PI;
   for (const el of g.querySelectorAll('.sleeve')) el.setAttribute('d', `M${f1(S.x)} ${f1(S.y)}L${f1(E.x)} ${f1(E.y)}`);
   for (const el of g.querySelectorAll('.fore')) el.setAttribute('d', `M${f1(E.x)} ${f1(E.y)}L${f1(H.x)} ${f1(H.y)}`);
   const cx = E.x + (H.x - E.x) * 0.72, cy = E.y + (H.y - E.y) * 0.72;
   g.querySelector('.cuff').setAttribute('d', `M${f1(cx)} ${f1(cy)}L${f1(cx + (H.x - E.x) * 0.06)} ${f1(cy + (H.y - E.y) * 0.06)}`);
-  g.querySelector('.stickg').setAttribute('transform', `translate(${f1(H.x)} ${f1(H.y)}) rotate(${deg.toFixed(1)}) scale(${len.toFixed(3)} 1)`);
-  g.querySelector('.handg').setAttribute('transform', `translate(${f1(H.x)} ${f1(H.y)}) rotate(${deg.toFixed(1)})`);
+  g.querySelector('.stickg').setAttribute('transform', `translate(${f1(H.x)} ${f1(H.y)}) rotate(${deg.toFixed(1)}) scale(${(len * G.stick / 100).toFixed(3)} ${G.k})`);
+  g.querySelector('.handg').setAttribute('transform', `translate(${f1(H.x)} ${f1(H.y)}) rotate(${deg.toFixed(1)}) scale(${G.k})`);
 }
-function povDraw(root) {
+function povDraw(root, G = POV_GEOM) {
   if (!root || !root.querySelector) return;
   const st = STROKES.get(root) || {}, now = performance.now();
   for (const h of ['L', 'R']) {
     const g = root.querySelector('#arm-' + h); if (!g) continue;
-    const s = st[h]; let pose = { tip: REST[h], len: 1 };
-    if (s) { const p = (now - s.start) / s.ms; if (p >= 1) delete st[h]; else pose = strokeAt(REST[h], s.hit, p); }
-    drawArm(g, h, pose.tip, pose.len);
+    const s = st[h]; let pose = { tip: G.rest[h], len: 1 };
+    if (s) { const p = (now - s.start) / s.ms; if (p >= 1) delete st[h]; else pose = strokeAt(G.rest[h], s.hit, p); }
+    drawArm(g, h, pose.tip, pose.len, G);
   }
 }
 
@@ -1229,7 +1179,82 @@ function povFlash(root, inst) {
   g.querySelectorAll('.spark').forEach((s, i) => s.animate([{ opacity: 1, transform: 'scale(.4)' }, { opacity: 0, transform: `translate(${(i - 2) * 3}px,${-10 - (i % 2) * 4}px) scale(1.2)` }], { duration: 380, easing: 'ease-out' }));
 }
 
-return { POV_PADS, HANDS, assignHands, stickPose, armIK, strokeAt, renderPovKit, povStrike, povDraw, povFlash };
+return { POV_PADS, HANDS, assignHands, stickPose, armIK, strokeAt, POV_GEOM, PHOTO_GEOM, renderPovKit, armsSvg, povStrike, povDraw, povFlash };
+})();
+
+// ---- kit.js ----
+const { KIT_LABELS, padId, padClip, renderKit, flash, nextHits } = (() => {
+// Top view of a drum kit; pads light up when hit.
+
+
+
+const KIT_LABELS = {
+  kick: 'Grosse caisse', snare: 'Caisse claire', hhc: 'Charley', hho: 'Charley ouvert',
+  crash: 'Crash', ride: 'Ride', tom1: 'Tom 1', tom2: 'Tom 2', tomf: 'Tom basse',
+};
+const padId = inst => (inst === 'hho' ? 'hhc' : inst);
+
+// Pads on the user's kit photo (830x622 px). clip: the region that moves; head: the area that lights up;
+// origin: pivot of the motion (stand top for cymbals, centre for drums).
+// clip outlines follow each drum's shell (top ellipse, body, bottom ellipse) or each cymbal's ellipse.
+const PADS = [
+  { id: 'kick', kind: 'drum', clip: 'M268 400a97 100 0 1 0 194 0a97 100 0 1 0 -194 0Z', head: [365, 400, 92, 96], origin: [365, 400] },
+  { id: 'tom1', kind: 'drum', clip: 'M263 187a55 12 0 0 1 110 0V283a55 10 0 0 1 -110 0Z', head: [318, 190, 52, 13], origin: [318, 232] },
+  { id: 'tom2', kind: 'drum', clip: 'M376 192a64 14 0 0 1 128 0V293a64 10 0 0 1 -128 0Z', head: [440, 198, 61, 15], origin: [440, 240] },
+  { id: 'snare', kind: 'drum', clip: 'M174 282a80 22 0 0 1 162 0V345a81 16 0 0 1 -162 0Z', head: [254, 280, 77, 19], origin: [254, 308] },
+  { id: 'tomf', kind: 'drum', clip: 'M447 272a80 17 0 0 1 160 0V430a80 12 0 0 1 -160 0Z', head: [527, 280, 76, 18], origin: [527, 348] },
+  { id: 'crash', kind: 'cym', clip: 'M135 79a82 21 0 1 0 164 0a82 21 0 1 0 -164 0Z', head: [217, 79, 82, 18], origin: [217, 68] },
+  { id: 'ride', kind: 'cym', clip: 'M497 168a106 29 0 1 0 212 0a106 29 0 1 0 -212 0Z', head: [603, 168, 104, 25], origin: [600, 150] },
+  { id: 'hhc', kind: 'cym hat', clip: 'M40 190a78 15 0 1 0 156 0a78 15 0 1 0 -156 0Z', head: [118, 188, 76, 12], origin: [120, 178] },
+];
+// Outline of a pad on the photo (SVG path in photo pixels); 'hh' is the hi-hat.
+const padClip = id => PADS.find(p => p.id === (id === 'hh' ? 'hhc' : id))?.clip;
+const BEATER = 'M357 414a11 11 0 1 0 22 0a11 11 0 1 0 -22 0ZM365 420h7v46h-7Z'; // ball and shaft
+
+// ns keeps ids unique when the kit is drawn twice in one page.
+function renderKit(ns = 'k', { arms = false } = {}) {
+  const clips = PADS.map(p => `<clipPath id="${ns}c-${p.id}"><path d="${p.clip}"/></clipPath>`).join('') + `<clipPath id="${ns}c-beater"><path d="${BEATER}"/></clipPath>`;
+  const pads = PADS.map(({ id, kind, head: [cx, cy, rx, ry], origin: [ox, oy] }) =>
+    `<g id="pad-${id}" class="pad ${kind}" data-inst="${id}">` +
+    `<g class="mv" style="transform-origin:${ox}px ${oy}px"><use href="#${ns}ph" clip-path="url(#${ns}c-${id})"/><ellipse class="glow" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/></g>` +
+    (id === 'kick' ? `<g class="beater"><use href="#${ns}ph" clip-path="url(#${ns}c-beater)"/></g>` : '') +
+    `<ellipse class="soon" cx="${cx}" cy="${cy}" rx="${rx + 6}" ry="${ry + 5}"/>` +
+    `<title>${KIT_LABELS[id]}</title></g>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="kit photo" viewBox="28 42 776 532" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Batterie">` +
+    `<defs><image id="${ns}ph" href="${PHOTO}" width="830" height="622"/>${clips}</defs>` +
+    `<use href="#${ns}ph"/>${pads}${arms ? armsSvg('big') : ''}</svg>`;
+}
+
+// Browser: flash a pad (restarts the CSS animation on every hit).
+// Motions in photo pixels (the photo is 830 px wide, shown ~360 px on a phone, so they must be big).
+const MOVES = {
+  drum: [[{ transform: 'none' }, { transform: 'translateY(12px) scale(1.07,0.93)', offset: 0.25 }, { transform: 'translateY(-4px) scale(0.98,1.03)', offset: 0.6 }, { transform: 'none' }], 280],
+  kick: [[{ transform: 'none' }, { transform: 'scale(1.08)', offset: 0.3 }, { transform: 'none' }], 260],
+  cym: [[{ transform: 'none' }, { transform: 'rotate(-11deg)', offset: 0.12 }, { transform: 'rotate(7deg)', offset: 0.32 }, { transform: 'rotate(-4deg)', offset: 0.52 }, { transform: 'rotate(2deg)', offset: 0.72 }, { transform: 'none' }], 850],
+  hat: [[{ transform: 'none' }, { transform: 'translateY(8px) rotate(-4deg)', offset: 0.35 }, { transform: 'none' }], 200],
+};
+// Browser: animate a pad. Uses the Web Animations API so it plays even when the phone asks
+// pages for reduced motion (Samsung's "remove animations" / battery saver): the user asked for it.
+function flash(root, inst) {
+  const el = root.querySelector('#pad-' + padId(inst));
+  if (!el || !el.animate) return;
+  const id = padId(inst);
+  const [frames, ms] = id === 'kick' ? MOVES.kick : id === 'hhc' ? (inst === 'hho' ? [MOVES.cym[0], 1300] : MOVES.hat) : el.classList.contains('cym') ? MOVES.cym : MOVES.drum;
+  const mv = el.querySelector('.mv'), glow = el.querySelector('.glow'), beater = el.querySelector('.beater');
+  for (const a of el.getAnimations?.({ subtree: true }) || []) a.cancel();
+  mv?.animate(frames, { duration: ms, easing: 'ease-out' });
+  glow?.animate([{ opacity: 0.85 }, { opacity: 0 }], { duration: 320, easing: 'ease-out' });
+  beater?.animate([{ transform: 'none' }, { transform: 'translateY(-18px)', offset: 0.4 }, { transform: 'none' }], { duration: 200, easing: 'ease-out' });
+}
+
+// Hits coming in the next `win` seconds after t, nearest first.
+function nextHits(score, t, win = 0.35) {
+  const out = [];
+  for (const e of eventsBetween(score, t + 1e-6, t + win)) for (const inst of e.insts) out.push({ inst, inMs: (e.t - t) * 1000, step: e.step });
+  return out;
+}
+
+return { KIT_LABELS, padId, padClip, renderKit, flash, nextHits };
 })();
 
 // ---- store.js ----
@@ -1954,7 +1979,7 @@ function openSong(s, blob) {
   if (blob) { audio.src = URL.createObjectURL(blob); audio.load(); }
   audio.playbackRate = +$('speed').value;
   lastT = 0; lastBeat = -1;
-  $('bigkit').innerHTML = renderPovKit();
+  $('bigkit').innerHTML = renderKit('b', { arms: true }); // the user's kit photo, played by two arms
   updBpm(); tab('kit');
   cands = null; setSensUI();
   idb('get', 'c:' + s.id).then(v => { if (song !== s || !v) return; try { cands = JSON.parse(v).map(([t, cls, p, inst]) => ({ t, cls, p, inst })); } catch { cands = null; } setSensUI(); });
@@ -2047,7 +2072,7 @@ $('lanes').onclick = ev => {
   if (step < 0 || !lane) return;
   const on = lane.insts.find(i => has(song.score, step, i));
   pushHistory(); toggle(song.score, step, on || lane.insts[0]); saveSong(song);
-  if (!on) { povStrike($('bigkit'), [lane.insts[0]]); povFlash($('bigkit'), lane.insts[0]); }
+  if (!on) { povStrike($('bigkit'), [lane.insts[0]], 170, PHOTO_GEOM); flash($('bigkit'), lane.insts[0]); }
   renderAll();
 };
 
@@ -2167,10 +2192,10 @@ function frame() {
   if (!audio.paused) {
     if (t >= lastT && t - lastT < 0.6) {
       const kit = $('bigkit');
-      for (const e of eventsBetween(song.score, lastT, t)) for (const i of e.insts) { povFlash(kit, i); stageFlash(i); }
+      for (const e of eventsBetween(song.score, lastT, t)) for (const i of e.insts) { flash(kit, i); stageFlash(i); }
       // sticks start a little early so they land on the beat
       const lead = 0.068 * (audio.playbackRate || 1);
-      for (const e of eventsBetween(song.score, lastT + lead, t + lead)) povStrike(kit, [...e.insts]);
+      for (const e of eventsBetween(song.score, lastT + lead, t + lead)) povStrike(kit, [...e.insts], 170, PHOTO_GEOM);
       if (metroOn) {
         const b = Math.floor(timeToStep(song.score, t) / STEPS_PER_BEAT + 1e-6);
         if (b !== lastBeat && b >= 0 && lastBeat !== -1) click(b % 4 === 0);
@@ -2191,7 +2216,7 @@ function frame() {
   for (const p of pads) { const v = soon[p.dataset.inst]; p.classList.toggle('soon-on', !!v); if (v) p.style.setProperty('--soon', v.toFixed(2)); }
   moveCursor(t);
   if (view === 'roll') drawRoll(t);
-  if (view === 'kit') { drawKitBottom(t); povDraw($('bigkit')); }
+  if (view === 'kit') { drawKitBottom(t); povDraw($('bigkit'), PHOTO_GEOM); }
   const d = audio.duration || song.dur || 0;
   $('time').textContent = `${fmt(audio.currentTime)} / ${fmt(d)}`;
   if (!seeking && d) $('seek').value = Math.round(audio.currentTime / d * 1000);
@@ -2223,7 +2248,7 @@ $('chips').onclick = ev => {
   pushHistory(); toggle(song.score, selStep, b.dataset.inst);
   const top = $('scoreview').scrollTop; renderAll(); $('scoreview').scrollTop = top;
   fillChips(); markSel(); saveSong(song);
-  if (has(song.score, selStep, b.dataset.inst)) { povStrike($('bigkit'), [b.dataset.inst]); povFlash($('bigkit'), b.dataset.inst); }
+  if (has(song.score, selStep, b.dataset.inst)) { povStrike($('bigkit'), [b.dataset.inst], 170, PHOTO_GEOM); flash($('bigkit'), b.dataset.inst); }
 };
 $('ePrev').onclick = () => openEdit(selStep - 1);
 $('eNext').onclick = () => openEdit(selStep + 1);
