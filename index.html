@@ -285,7 +285,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
     <ul id="list"></ul>
     <p class="empty" id="noSongs">Aucun morceau pour l'instant : importe ton premier son.</p>
   </section>
-  <p class="ver">Version du 14 décembre, 23 h 55</p>
+  <p class="ver">Version du 14 décembre, 23 h 59</p>
 </main>
 
 <div id="song" hidden>
@@ -368,7 +368,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
   </div>
   <div class="row" id="renameRow" hidden><input id="nameIn" style="flex:1;min-height:44px;border-radius:12px;border:0;box-shadow:inset 0 0 0 1px var(--line);background:var(--panel);padding:0 10px;font-size:16px"><button id="nameSet" class="main">OK</button></div>
   <div class="row"><button id="mClose" class="main more">Fermer</button></div>
-  <p class="credit">Version du 14 décembre, 23 h 55. Détection par le réseau ADTOF (Zehren et al.), licence CC BY-NC-SA 4.0. Sons de batterie : « Big Rusty Drums » de Karoryfer Samples (CC0).</p>
+  <p class="credit">Version du 14 décembre, 23 h 59. Détection par le réseau ADTOF (Zehren et al.), licence CC BY-NC-SA 4.0. Sons de batterie : « Big Rusty Drums » de Karoryfer Samples (CC0).</p>
 </div>
 
 <div id="soundSheet" class="sheet" hidden>
@@ -2390,7 +2390,6 @@ function applySound() {
   $('sVolScore').value = Math.round(snd.volScore * 100); $('vScore').textContent = Math.round(snd.volScore * 100) + ' %';
   $('sClick').checked = snd.click;
   $('sOffset').value = snd.offset; $('vOffset').textContent = (snd.offset > 0 ? '+' : '') + snd.offset + ' ms';
-  $('lOffset').hidden = snd.mode === 'orig' && !snd.click;
   for (const [id, v] of [['sMode', snd.mode], ['sCount', String(snd.countIn)], ['sVoice', snd.voice], ['sAccent', snd.accent]]) for (const b of $(id).querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === v);
   $('soundBtn').classList.toggle('on', snd.mode !== 'orig' || snd.click || snd.countIn > 0);
   try { localStorage.setItem('batterie.sound', JSON.stringify(snd)); } catch {}
