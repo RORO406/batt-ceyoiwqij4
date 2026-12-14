@@ -100,6 +100,10 @@ h1{font-family:Anton,Archivo,sans-serif;font-weight:400}
 #bigkit{position:absolute;inset:0;padding:4px 6px;z-index:1}
 #cymlight{position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(70% 40% at 50% 10%,rgba(var(--spot),.35),transparent 70%);opacity:0}
 #kitview .kit,#kitview .pov{display:block;width:100%;height:100%}
+/* camera a little above and behind the kit: tilt the picture back so it is seen from higher up */
+#bigkit{perspective:900px;perspective-origin:50% 0%}
+#bigkit .kit{transform:rotateX(30deg) scale(1.12);transform-origin:50% 78%}
+.flat #bigkit .kit{transform:none}
 /* drummer's view: cartoon kit with bold outlines */
 .pov .rug{fill:url(#pvRug)}
 .pov .stand{stroke:#77737b;stroke-width:4;stroke-linecap:round}
@@ -272,7 +276,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
     <ul id="list"></ul>
     <p class="empty" id="noSongs">Aucun morceau pour l'instant : importe ton premier son.</p>
   </section>
-  <p class="ver">Version du 14 décembre, 22 h 45</p>
+  <p class="ver">Version du 14 décembre, 22 h 55</p>
 </main>
 
 <div id="song" hidden>
@@ -341,6 +345,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
   <h3>Options</h3>
   <label><input id="soon" type="checkbox" checked> Montrer le coup suivant</label>
   <label><input id="fxOn" type="checkbox" checked> Effets de scène (projecteurs, lumières)</label>
+  <label><input id="aerial" type="checkbox" checked> Vue de la batterie en survol</label>
   <label><input id="follow" type="checkbox" checked> La partition suit la lecture</label>
   <label>Décalage <input id="lat" type="range" min="-300" max="300" step="10" value="0"> <span id="latv">0 ms</span></label>
   <p>Si la batterie s'allume trop tôt ou trop tard (casque Bluetooth…), ajuste le décalage.</p>
@@ -355,7 +360,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
   </div>
   <div class="row" id="renameRow" hidden><input id="nameIn" style="flex:1;min-height:44px;border-radius:12px;border:0;box-shadow:inset 0 0 0 1px var(--line);background:var(--panel);padding:0 10px;font-size:16px"><button id="nameSet" class="main">OK</button></div>
   <div class="row"><button id="mClose" class="main more">Fermer</button></div>
-  <p class="credit">Version du 14 décembre, 22 h 45. Détection par le réseau ADTOF (Zehren et al.), licence CC BY-NC-SA 4.0.</p>
+  <p class="credit">Version du 14 décembre, 22 h 55. Détection par le réseau ADTOF (Zehren et al.), licence CC BY-NC-SA 4.0.</p>
 </div>
 
 <div id="busy" hidden><strong id="busyT">Analyse…</strong><div class="bar"><i id="busyB"></i></div><span id="busyP" class="hint"></span></div>
@@ -2265,6 +2270,13 @@ function setupFx() {
 // home beams always sweep; on a song's stage they sweep while the music plays
 function fxRun(playing) { for (const an of beamAnims) { const home = an.effect?.target?.closest('.hero'); if (home || playing) an.play(); else an.pause(); } }
 setupFx(); fxRun(false);
+// overhead view (on by default) and a slow camera drift, like hovering behind the kit
+let aerial = true; try { aerial = localStorage.getItem('batterie.aerial') !== '0'; } catch {}
+const applyAerial = () => { document.body.classList.toggle('flat', !aerial); $('aerial').checked = aerial; };
+applyAerial();
+$('aerial').onchange = () => { aerial = $('aerial').checked; applyAerial(); try { localStorage.setItem('batterie.aerial', aerial ? '1' : '0'); } catch {} };
+const drift = $('bigkit').animate?.([{ transform: 'translate(-6px,0) rotate(-0.8deg)' }, { transform: 'translate(6px,-3px) rotate(0.8deg)' }], { duration: 9000, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' });
+if (drift) { drift.pause(); beamAnims.push(drift); } // sways only while the music plays, like the beams
 $('fxOn').onchange = () => { fxOn = $('fxOn').checked; document.body.classList.toggle('nofx', !fxOn); try { localStorage.setItem('batterie.fx', fxOn ? '1' : '0'); } catch {} };
 // intro: the kit rises into the light
 $('homekit').animate?.([{ opacity: 0, transform: 'translateY(24px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 800, easing: 'cubic-bezier(.2,.8,.2,1)' });
