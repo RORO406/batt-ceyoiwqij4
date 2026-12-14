@@ -124,7 +124,11 @@ h1{font-family:Anton,Archivo,sans-serif;font-weight:400}
 .pov .pedal{fill:#8d8a86}
 .pov .wood{fill:#e2b87a;stroke:#a57a3c;stroke-width:.6}
 .pov .tip{fill:#f6e2bd}
-.pov .glove{fill:#2a282e;stroke:#48454d;stroke-width:2}
+.pov .sleeve{stroke:#3a3d47;stroke-width:40;stroke-linecap:round;fill:none}
+.pov .fore{stroke:#454955;stroke-width:31;stroke-linecap:round;fill:none}
+.pov .cuff{stroke:#2a2d35;stroke-width:33;stroke-linecap:butt;fill:none}
+.pov .hand{fill:#e7b58f;stroke:#b98663;stroke-width:1.2}
+.pov .knuckle{fill:none;stroke:#b98663;stroke-width:1.2;stroke-linecap:round}
 .pov .pvmv,.pov #pv-beater{transform-box:view-box}
 #kitbot{position:relative;z-index:2;display:grid;grid-template-rows:auto clamp(96px,24dvh,190px);gap:6px;padding:6px 8px 8px;background:var(--panel);border-bottom:1px solid var(--line)}
 .seg.mini{flex:none;width:min(260px,70%)}
@@ -254,7 +258,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
     <ul id="list"></ul>
     <p class="empty" id="noSongs">Aucun morceau pour l'instant : importe ton premier son.</p>
   </section>
-  <p class="ver">Version du 14 décembre, 20 h 45</p>
+  <p class="ver">Version du 14 décembre, 21 h 00</p>
 </main>
 
 <div id="song" hidden>
@@ -337,7 +341,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
   </div>
   <div class="row" id="renameRow" hidden><input id="nameIn" style="flex:1;min-height:44px;border-radius:12px;border:0;box-shadow:inset 0 0 0 1px var(--line);background:var(--panel);padding:0 10px;font-size:16px"><button id="nameSet" class="main">OK</button></div>
   <div class="row"><button id="mClose" class="main more">Fermer</button></div>
-  <p class="credit">Version du 14 décembre, 20 h 45. Détection par le réseau ADTOF (Zehren et al.), licence CC BY-NC-SA 4.0.</p>
+  <p class="credit">Version du 14 décembre, 21 h 00. Détection par le réseau ADTOF (Zehren et al.), licence CC BY-NC-SA 4.0.</p>
 </div>
 
 <div id="busy" hidden><strong id="busyT">Analyse…</strong><div class="bar"><i id="busyB"></i></div><span id="busyP" class="hint"></span></div>
@@ -1061,7 +1065,7 @@ return { KIT_LABELS, padId, padClip, renderKit, flash, nextHits };
 })();
 
 // ---- povkit.js ----
-const { POV_PADS, HANDS, assignHands, stickPose, renderPovKit, povStrike, povFlash } = (() => {
+const { POV_PADS, HANDS, assignHands, stickPose, armIK, strokeAt, renderPovKit, povStrike, povDraw, povFlash } = (() => {
 // The kit seen from the drummer's seat, drawn in SVG: two sticks and the kick pedal play every hit.
 const POV_PADS = {
   crash: { x: 82, y: 70, r: 54, kind: 'cym' },
@@ -1092,7 +1096,32 @@ function stickPose(hand, tip) {
   const dx = tip.x - hand.x, dy = tip.y - hand.y;
   return { deg: Math.atan2(dy, dx) * 180 / Math.PI, len: Math.hypot(dx, dy) };
 }
-const poseCss = (h, tip) => { const p = stickPose(HANDS[h], tip); return `translate(${HANDS[h].x}px,${HANDS[h].y}px) rotate(${p.deg.toFixed(2)}deg) scale(${(p.len / 100).toFixed(4)},1)`; };
+// ---- arms: shoulders below the picture, two-bone arm (upper arm + forearm), stick held in the hand ----
+const SHOULDER = { L: { x: 100, y: 428 }, R: { x: 308, y: 428 } };
+const ANCHOR = { L: { x: 146, y: 336 }, R: { x: 262, y: 336 } }; // the stick points from here to its tip
+const UPPER = 84, FORE = 86, STICK = 104;
+function armIK(S, H, a, b, side) {
+  const dx = H.x - S.x, dy = H.y - S.y, d = Math.min(Math.hypot(dx, dy), (a + b) * 0.999) || 1e-6;
+  const th = Math.atan2(dy, dx), al = Math.acos(Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d))));
+  const e1 = { x: S.x + a * Math.cos(th + al), y: S.y + a * Math.sin(th + al) }, e2 = { x: S.x + a * Math.cos(th - al), y: S.y + a * Math.sin(th - al) };
+  // seen from above, elbows hang toward the drummer (down the picture) and a little outward
+  const score = e => (side === 'L' ? -e.x : e.x) * 0.5 + e.y;
+  return score(e1) >= score(e2) ? e1 : e2;
+}
+const lerp = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
+const ease = k => k * k * (3 - 2 * k);
+// stick tip and apparent length through a stroke (p in 0..1): rest -> raised (seen shorter, from above) -> pad -> rest
+function strokeAt(rest, hit, p) {
+  const up = { x: rest.x, y: rest.y + 16 };
+  const keys = [[0, rest, 1], [0.15, up, 0.72], [0.4, hit, 1], [1, rest, 1]];
+  if (p <= 0) return { tip: rest, len: 1 };
+  if (p >= 1) return { tip: rest, len: 1 };
+  for (let i = 1; i < keys.length; i++) {
+    const [p1, t1, l1] = keys[i];
+    if (p <= p1) { const [p0, t0, l0] = keys[i - 1], k = ease((p - p0) / (p1 - p0)); return { tip: lerp(t0, t1, k), len: l0 + (l1 - l0) * k }; }
+  }
+  return { tip: rest, len: 1 };
+}
 // where a stick lands: a little toward the drummer from the pad's centre
 const strikePoint = (h, id) => { const p = POV_PADS[padOf(id)]; return { x: p.x + (h === 'L' ? 6 : -6), y: p.y + p.r * 0.25 }; };
 
@@ -1130,9 +1159,10 @@ function renderPovKit() {
     `<ellipse cx="200" cy="298" rx="48" ry="11" class="head"/><ellipse cx="200" cy="298" rx="48" ry="11" class="hl"/></g>` +
     `<g id="pv-beater"><rect x="198" y="300" width="4" height="22" rx="2" class="rod"/><circle cx="200" cy="303" r="7" class="ball"/></g>` +
     `<rect x="186" y="316" width="28" height="12" rx="3" class="pedal"/></g>`;
-  const stick = h => `<g id="stick-${h}" class="stick" style="transform:${poseCss(h, REST[h])}"><path d="M0 -5.5L92 -3.2Q102 0 92 3.2L0 5.5Z" class="wood"/><path d="M90 -3.4Q102 0 90 3.4Z" class="tip"/></g>`;
-  const hand = h => `<circle cx="${HANDS[h].x}" cy="${HANDS[h].y}" r="19" class="glove"/>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="pov" viewBox="0 0 400 352" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Batterie vue du batteur">` +
+  const arm = h => `<g id="arm-${h}" class="arm"><path class="sleeve" d=""/><path class="fore" d=""/><path class="cuff" d=""/>` +
+    `<g class="stickg"><path d="M-14 -5.5L92 -3.2Q102 0 92 3.2L-14 5.5Z" class="wood"/><path d="M90 -3.4Q102 0 90 3.4Z" class="tip"/></g>` +
+    `<g class="handg"><ellipse rx="15" ry="12" class="hand"/><path d="M-6 -11Q2 -14 9 -9M-8 -4Q2 -8 12 -3M-8 3Q2 0 12 4" class="knuckle"/></g></g>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="pov" viewBox="0 0 400 392" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Batterie vue du batteur">` +
     `<defs><radialGradient id="pvBrass" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#f6d58a"/><stop offset=".55" stop-color="#d4a446"/><stop offset="1" stop-color="#9c6f1f"/></radialGradient>` +
     `<linearGradient id="pvKick" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset=".6" stop-color="#000" stop-opacity="0"/></linearGradient>` +
     `<radialGradient id="pvRug" cx="50%" cy="55%" r="60%"><stop offset="0" stop-color="#3a1c22"/><stop offset="1" stop-color="#3a1c22" stop-opacity="0"/></radialGradient></defs>` +
@@ -1140,23 +1170,43 @@ function renderPovKit() {
     `<line x1="54" y1="190" x2="34" y2="340" class="stand"/><line x1="344" y1="104" x2="384" y2="340" class="stand"/><line x1="82" y1="70" x2="20" y2="320" class="stand"/>` +
     kick + drum('tom1', P.tom1) + drum('tom2', P.tom2) + drum('tomf', P.tomf) + drum('snare', P.snare) +
     cymbal('crash', P.crash) + cymbal('ride', P.ride) + cymbal('hhc', P.hhc) +
-    stick('L') + stick('R') + hand('L') + hand('R') + `</svg>`;
+    arm('L') + arm('R') + `</svg>`;
 }
 
-// Browser: animate one moment (all instruments struck together).
-const DOWN = 0.4; // fraction of the stroke spent going down
+// Browser: strokes are queued per hand and drawn every frame by povDraw (arms follow the stick).
+const STROKES = new WeakMap();
 function povStrike(root, insts, ms = 170) {
   if (!root || !root.querySelector) return;
-  const a = assignHands(insts);
-  for (const h of ['L', 'R']) {
-    const id = a[h]; if (!id) continue;
-    const el = root.querySelector('#stick-' + h); if (!el?.animate) continue;
-    for (const an of el.getAnimations()) an.cancel();
-    const rest = poseCss(h, REST[h]), up = poseCss(h, { x: REST[h].x + (h === 'L' ? -4 : 4), y: REST[h].y + 14 }), hit = poseCss(h, strikePoint(h, id));
-    el.animate([{ transform: rest }, { transform: up, offset: 0.15 }, { transform: hit, offset: DOWN }, { transform: rest }], { duration: ms, easing: 'ease-in-out' });
-  }
+  const a = assignHands(insts), now = performance.now();
+  let st = STROKES.get(root); if (!st) STROKES.set(root, st = {});
+  for (const h of ['L', 'R']) if (a[h]) st[h] = { start: now, ms, hit: strikePoint(h, a[h]) };
   if (a.foot) root.querySelector('#pv-beater')?.animate?.([{ transform: 'none' }, { transform: 'translateY(-12px)', offset: DOWN }, { transform: 'none' }], { duration: ms, easing: 'ease-in-out' });
 }
+const DOWN = 0.4;
+const f1 = v => v.toFixed(1);
+function drawArm(g, h, tip, len) {
+  // the hand slides along the line from the anchor to the tip so the stick keeps its length
+  const A = ANCHOR[h], dx = tip.x - A.x, dy = tip.y - A.y, dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl;
+  const L = STICK * len, H = { x: tip.x - ux * L, y: tip.y - uy * L };
+  const S = SHOULDER[h], E = armIK(S, H, UPPER, FORE, h), deg = Math.atan2(uy, ux) * 180 / Math.PI;
+  g.querySelector('.sleeve').setAttribute('d', `M${f1(S.x)} ${f1(S.y)}L${f1(E.x)} ${f1(E.y)}`);
+  g.querySelector('.fore').setAttribute('d', `M${f1(E.x)} ${f1(E.y)}L${f1(H.x)} ${f1(H.y)}`);
+  const cx = E.x + (H.x - E.x) * 0.72, cy = E.y + (H.y - E.y) * 0.72;
+  g.querySelector('.cuff').setAttribute('d', `M${f1(cx)} ${f1(cy)}L${f1(cx + (H.x - E.x) * 0.06)} ${f1(cy + (H.y - E.y) * 0.06)}`);
+  g.querySelector('.stickg').setAttribute('transform', `translate(${f1(H.x)} ${f1(H.y)}) rotate(${deg.toFixed(1)}) scale(${len.toFixed(3)} 1)`);
+  g.querySelector('.handg').setAttribute('transform', `translate(${f1(H.x)} ${f1(H.y)}) rotate(${deg.toFixed(1)})`);
+}
+function povDraw(root) {
+  if (!root || !root.querySelector) return;
+  const st = STROKES.get(root) || {}, now = performance.now();
+  for (const h of ['L', 'R']) {
+    const g = root.querySelector('#arm-' + h); if (!g) continue;
+    const s = st[h]; let pose = { tip: REST[h], len: 1 };
+    if (s) { const p = (now - s.start) / s.ms; if (p >= 1) delete st[h]; else pose = strokeAt(REST[h], s.hit, p); }
+    drawArm(g, h, pose.tip, pose.len);
+  }
+}
+
 // the struck pad flashes orange, throws sparks and gives a little
 function povFlash(root, inst) {
   const g = root?.querySelector?.('#pv-' + padOf(inst)); if (!g?.animate) return;
@@ -1168,7 +1218,7 @@ function povFlash(root, inst) {
   g.querySelectorAll('.spark').forEach((s, i) => s.animate([{ opacity: 1, transform: 'scale(.4)' }, { opacity: 0, transform: `translate(${(i - 2) * 3}px,${-10 - (i % 2) * 4}px) scale(1.2)` }], { duration: 380, easing: 'ease-out' }));
 }
 
-return { POV_PADS, HANDS, assignHands, stickPose, renderPovKit, povStrike, povFlash };
+return { POV_PADS, HANDS, assignHands, stickPose, armIK, strokeAt, renderPovKit, povStrike, povDraw, povFlash };
 })();
 
 // ---- store.js ----
@@ -2130,7 +2180,7 @@ function frame() {
   for (const p of pads) { const v = soon[p.dataset.inst]; p.classList.toggle('soon-on', !!v); if (v) p.style.setProperty('--soon', v.toFixed(2)); }
   moveCursor(t);
   if (view === 'roll') drawRoll(t);
-  if (view === 'kit') drawKitBottom(t);
+  if (view === 'kit') { drawKitBottom(t); povDraw($('bigkit')); }
   const d = audio.duration || song.dur || 0;
   $('time').textContent = `${fmt(audio.currentTime)} / ${fmt(d)}`;
   if (!seeking && d) $('seek').value = Math.round(audio.currentTime / d * 1000);
