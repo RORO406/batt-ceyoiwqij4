@@ -71,9 +71,15 @@ h1{font-family:Anton,Archivo,sans-serif;font-weight:400}
 #list .cv{flex:none;width:52px;height:52px;border-radius:12px;display:grid;place-items:center;color:#fff;font:400 20px Anton,Archivo,sans-serif;position:relative;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 #list .cv .ic{position:absolute;right:-6px;bottom:-6px;width:30px;height:30px;opacity:.35}
 #list .nm{flex:1;font-weight:700;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#list .meta{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+#list .meta{display:block;font-weight:400;font-size:13px;color:var(--mute);white-space:normal}
 #list button{min-width:48px;min-height:48px;border-radius:50%;padding:0}
 #list [data-act=open]{background:var(--red);color:#fff;box-shadow:0 4px 16px rgba(227,52,47,.35)}
+#backup{margin-top:22px}
+#backup .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#backup .row button{flex:1;min-height:46px}
+#bkNote{color:var(--mute);margin:4px 0 0}
+#bkNote.late{color:#ffbe3c;font-weight:600}
+#backup .hint2{font-size:13px;color:var(--mute);margin-top:8px}
 #search{width:100%;box-sizing:border-box;min-height:46px;border-radius:14px;border:0;box-shadow:inset 0 0 0 1px var(--line);background:var(--panel);color:var(--ink);padding:0 14px;font-size:16px;margin:0 0 10px}
 #list [data-act=fav]{background:transparent;color:var(--mute);font-size:24px}
 #list [data-act=fav][aria-pressed=true]{color:#ffbe3c}
@@ -329,9 +335,17 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
     <input id="search" type="search" placeholder="Chercher un morceau" aria-label="Chercher un morceau" hidden>
     <ul id="list"></ul>
     <p class="empty" id="noMatch" hidden>Aucun morceau ne correspond.</p>
+    <section id="backup">
+      <h2>Sauvegarde</h2>
+      <p id="bkNote">Tes morceaux sont seulement sur ce téléphone.</p>
+      <div class="row"><button id="bkAll" class="main">Sauvegarder (avec les sons)</button><button id="bkLite">Partitions seules</button></div>
+      <div class="row"><button id="bkRestore">Restaurer une sauvegarde</button></div>
+      <input id="restoreFile" type="file" accept=".zip,application/zip" hidden>
+      <p class="hint2">Un fichier .zip à garder ailleurs (Drive, ordinateur…). « Partitions seules » est léger, mais il faudra réimporter les sons.</p>
+    </section>
     <p class="empty" id="noSongs">Aucun morceau pour l'instant : importe ton premier son.</p>
   </section>
-  <p class="ver">Version du 15 décembre, 2 h 00</p>
+  <p class="ver">Version du 15 décembre, 2 h 30</p>
 </main>
 
 <div id="song" hidden>
@@ -420,7 +434,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
   </div>
   <div class="row" id="renameRow" hidden><input id="nameIn" style="flex:1;min-height:44px;border-radius:12px;border:0;box-shadow:inset 0 0 0 1px var(--line);background:var(--panel);padding:0 10px;font-size:16px"><button id="nameSet" class="main">OK</button></div>
   <div class="row"><button id="mClose" class="main more">Fermer</button></div>
-  <p class="credit">Version du 15 décembre, 2 h 00. Détection par le réseau ADTOF (Zehren et al.), licence CC BY-NC-SA 4.0. Sons de batterie : « Big Rusty Drums » de Karoryfer Samples (CC0).</p>
+  <p class="credit">Version du 15 décembre, 2 h 30. Détection par le réseau ADTOF (Zehren et al.), licence CC BY-NC-SA 4.0. Sons de batterie : « Big Rusty Drums » de Karoryfer Samples (CC0).</p>
 </div>
 
 <div id="fb" hidden><b id="fbG"></b><span id="fbC"></span></div>
@@ -2453,6 +2467,64 @@ function makeSession(expected, { window = 0.15 } = {}) {
 return { makeOnsetDetector, makeSession };
 })();
 
+// ---- backup.js ----
+const { crc32, makeZip, readZip } = (() => {
+// Backup of the whole library as a plain .zip file (stored, not compressed: the songs are already
+// compressed audio). Readable by any zip tool; read back by the app to restore.
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8, c = 0xffffffff) { for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return c; }
+const bytes = async d => (d instanceof Uint8Array ? d : typeof d === 'string' ? new TextEncoder().encode(d) : new Uint8Array(await d.arrayBuffer()));
+
+// entries: [{ name, data: string | Uint8Array | Blob }] -> Blob (application/zip)
+async function makeZip(entries, { onProgress } = {}) {
+  const parts = [], central = [];
+  let off = 0, k = 0;
+  const d = new Date(), dosT = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dosD = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  for (const e of entries) {
+    const data = await bytes(e.data), name = new TextEncoder().encode(e.name), crc = (crc32(data) ^ 0xffffffff) >>> 0;
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+    h.setUint16(10, dosT, true); h.setUint16(12, dosD, true); h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true);
+    h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+    parts.push(h.buffer, name, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+    c.setUint16(12, dosT, true); c.setUint16(14, dosD, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true);
+    c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+    central.push(c.buffer, name);
+    off += 30 + name.length + data.length;
+    onProgress?.(++k / entries.length);
+  }
+  let size = 0; for (const p of central) size += p.byteLength;
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true); end.setUint32(12, size, true); end.setUint32(16, off, true);
+  return new Blob([...parts, ...central, end.buffer], { type: 'application/zip' });
+}
+
+// ArrayBuffer of a stored zip -> [{ name, data: Uint8Array }] (checks each file's CRC)
+function readZip(buf) {
+  const v = new DataView(buf), u = new Uint8Array(buf);
+  let e = buf.byteLength - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('not a zip');
+  const n = v.getUint16(e + 10, true); let p = v.getUint32(e + 16, true);
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    if (v.getUint32(p, true) !== 0x02014b50) throw new Error('bad zip');
+    const method = v.getUint16(p + 10, true), crc = v.getUint32(p + 16, true), size = v.getUint32(p + 20, true);
+    const nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), lo = v.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u.subarray(p + 46, p + 46 + nl));
+    p += 46 + nl + xl + cl;
+    if (method !== 0) continue; // only what the app itself wrote
+    const start = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true), data = u.subarray(start, start + size);
+    if (((crc32(data) ^ 0xffffffff) >>> 0) !== crc) throw new Error('damaged: ' + name);
+    out.push({ name, data });
+  }
+  return out;
+}
+
+return { crc32, makeZip, readZip };
+})();
+
 // ---- samples.js ----
 const { SAMPLES } = (() => {
 // Real drum hits: "Big Rusty Drums" by Karoryfer Samples (CC0); cowbell from the Versilian Community Sample Library (CC0).
@@ -2637,6 +2709,7 @@ const {  } = (() => {
 
 
 
+
 const $ = id => document.getElementById(id);
 const EDIT_ORDER = ['crash', 'ride', 'hho', 'hhc', 'tom1', 'tom2', 'snare', 'tomf', 'kick'];
 const EXTRA_ORDER = ['splash', 'china', 'bell', 'hhp', 'rim', 'xstick', 'cowbell'];
@@ -2757,6 +2830,7 @@ async function refreshList() {
   allSongs = songs;
   $('noSongs').hidden = songs.length > 0;
   $('search').hidden = songs.length < 4;
+  showBackupNote(songs.length);
   drawList();
   $('list').onclick = async ev => {
     const b = ev.target.closest('button'); if (!b) return;
@@ -2769,6 +2843,66 @@ async function refreshList() {
   };
 }
 refreshList();
+
+// ---------- backup: the whole library in one .zip ----------
+const BK = 'batterie.lastBackup';
+function showBackupNote(n) {
+  let last = 0; try { last = +localStorage.getItem(BK) || 0; } catch {}
+  const days = last ? Math.floor((Date.now() - last) / 864e5) : null;
+  $('bkNote').textContent = !n ? 'Tu peux restaurer une sauvegarde faite sur un autre téléphone.' : days === null ? 'Aucune sauvegarde : tes morceaux sont seulement sur ce téléphone.' : `Dernière sauvegarde ${days === 0 ? "aujourd'hui" : days === 1 ? 'hier' : `il y a ${days} jours`}.`;
+  $('bkNote').classList.toggle('late', !!n && (days === null || days > 14));
+}
+async function backup(withAudio) {
+  try {
+    busy(true, 'Préparation de la sauvegarde', 0);
+    await listSongs(); // brings in the latest copies first
+    const all = lsGet(), gone = new Set(delGet()), ids = Object.keys(all).filter(id => !gone.has(id));
+    if (!ids.length) { busy(false); return showErr('Aucun morceau à sauvegarder.'); }
+    const files = [], audio = {};
+    for (const id of ids) {
+      const c = await idb('get', 'c:' + id); if (c) files.push({ name: `cands/${id}.json`, data: c });
+      if (withAudio) {
+        const a = await idb('get', id);
+        if (a) { const ext = ((a.name || '').match(/\.([a-z0-9]{2,4})$/i)?.[1] || (a.type.split('/')[1] || 'audio')).toLowerCase(); audio[id] = { file: `audio/${id}.${ext}`, type: a.type || '', name: a.name || '' }; files.push({ name: audio[id].file, data: a }); }
+      }
+    }
+    files.unshift({ name: 'songs.json', data: JSON.stringify({ app: 'batterie', version: 1, saved: Date.now(), songs: Object.fromEntries(ids.map(id => [id, all[id]])), audio }) });
+    const zip = await makeZip(files, { onProgress: p => busy(true, 'Préparation de la sauvegarde', p * 0.95) });
+    busy(false);
+    const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    await save(`batterie-sauvegarde-${day}${withAudio ? '' : '-partitions'}.zip`, zip);
+    try { localStorage.setItem(BK, Date.now()); } catch {}
+    showBackupNote(ids.length);
+  } catch (e) { busy(false); showErr("La sauvegarde n'a pas pu être créée (mémoire du téléphone ?). Essaie « Partitions seules »."); }
+}
+async function restore(file) {
+  try {
+    busy(true, 'Lecture de la sauvegarde', 0.1);
+    const files = readZip(await file.arrayBuffer()), by = Object.fromEntries(files.map(f => [f.name, f.data]));
+    const meta = by['songs.json'] && JSON.parse(new TextDecoder().decode(by['songs.json']));
+    if (!meta || meta.app !== 'batterie' || !meta.songs) throw new Error('not ours');
+    const all = lsGet(), del = new Set(delGet());
+    let added = 0, updated = 0, sounds = 0, k = 0;
+    const ids = Object.keys(meta.songs);
+    for (const id of ids) {
+      busy(true, 'Restauration', 0.1 + 0.9 * (k++ / ids.length));
+      const doc = meta.songs[id], cur = del.has(id) ? null : all[id];
+      if (!cur || (doc.updated || 0) > (cur.updated || 0)) {
+        all[id] = doc; if (cur) updated++; else added++; del.delete(id);
+        if (remote.db) try { await rdoc(id).set(doc); } catch {}
+      }
+      const c = by[`cands/${id}.json`]; if (c && !(await idb('get', 'c:' + id))) await idb('put', 'c:' + id, new TextDecoder().decode(c));
+      const a = meta.audio?.[id]; if (a && by[a.file] && !(await idb('get', id))) { await idb('put', id, new Blob([by[a.file]], { type: a.type || 'audio/mpeg' })); sounds++; }
+    }
+    lsSet(all); delSet([...del]);
+    busy(false); await refreshList();
+    showErr(`Sauvegarde restaurée : ${added} morceau${added > 1 ? 'x' : ''} ajouté${added > 1 ? 's' : ''}, ${updated} mis à jour, ${sounds} son${sounds > 1 ? 's' : ''} récupéré${sounds > 1 ? 's' : ''}.`);
+  } catch (e) { busy(false); showErr(/damaged/.test(e?.message) ? 'Cette sauvegarde est abîmée.' : "Ce fichier n'est pas une sauvegarde de l'app."); }
+}
+$('bkAll').onclick = () => backup(true);
+$('bkLite').onclick = () => backup(false);
+$('bkRestore').onclick = () => $('restoreFile').click();
+$('restoreFile').onchange = () => { const f = $('restoreFile').files[0]; $('restoreFile').value = ''; if (f) restore(f); };
 
 // ---------- audio ----------
 let actx;
