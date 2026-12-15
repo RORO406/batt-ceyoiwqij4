@@ -101,10 +101,12 @@ h1{font-family:Anton,Archivo,sans-serif;font-weight:400}
 #top h2{flex:1;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #top button{min-width:44px;padding:0;background:transparent;box-shadow:none;display:grid;place-items:center}
 #tabs{display:flex;gap:4px;margin:4px 12px 8px;padding:4px;background:var(--panel);border-radius:14px;box-shadow:inset 0 0 0 1px var(--line)}
-#tabs button{flex:1;font-weight:700;background:transparent;box-shadow:none;min-height:40px;color:var(--mute)}
+#tabs button{flex:1 1 0;min-width:0;padding:0 2px;font-size:clamp(11px,3.4vw,16px);letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;background:transparent;box-shadow:none;min-height:40px;color:var(--mute)}
 #tabs button[aria-selected=true]{background:var(--red);color:#fff;box-shadow:0 4px 14px rgba(227,52,47,.35)}
 #views{overflow:hidden;position:relative}
 #kitview{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
+#kitview.full{grid-template-rows:minmax(0,1fr);grid-template-columns:none}
+#kitview.full #kitbot{display:none}
 #bigwrap{position:relative;height:100%;min-height:0;overflow:hidden}
 #bigkit{position:absolute;inset:0;padding:4px 6px;z-index:1}
 #cymlight{position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(70% 40% at 50% 10%,rgba(var(--spot),.35),transparent 70%);opacity:0}
@@ -306,7 +308,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
   #song{grid-template-columns:minmax(0,1fr) min(330px,42vw);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"views top" "views tabs" "views ." "views ctl"}
   #top{grid-area:top;padding:6px 8px 0}
   #tabs{grid-area:tabs;margin:4px 8px}
-  #tabs button{min-height:34px;font-size:14px;padding:0 6px}
+  #tabs button{min-height:34px;font-size:12.5px;padding:0 2px}
   #views{grid-area:views;border-right:1px solid var(--line)}
   #ctl{grid-area:ctl;border-top:0;box-shadow:none;background:transparent;padding:8px}
   #ctl .row:last-child{flex-wrap:wrap}
@@ -349,7 +351,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
     </section>
     <p class="empty" id="noSongs">Aucun morceau pour l'instant : importe ton premier son.</p>
   </section>
-  <p class="ver">Version du 15 décembre, 22 h 10</p>
+  <p class="ver">Version du 15 décembre, 22 h 20</p>
 </main>
 
 <div id="song" hidden>
@@ -362,6 +364,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
   </header>
   <nav id="tabs" role="tablist">
     <button id="tKit" role="tab" aria-selected="true">Batterie</button>
+    <button id="tBig" role="tab" aria-selected="false">Grand</button>
     <button id="tRoll" role="tab" aria-selected="false">Défilement</button>
     <button id="tScore" role="tab" aria-selected="false">Partition</button>
   </nav>
@@ -438,7 +441,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
   </div>
   <div class="row" id="renameRow" hidden><input id="nameIn" style="flex:1;min-height:44px;border-radius:12px;border:0;box-shadow:inset 0 0 0 1px var(--line);background:var(--panel);padding:0 10px;font-size:16px"><button id="nameSet" class="main">OK</button></div>
   <div class="row"><button id="mClose" class="main more">Fermer</button></div>
-  <p class="credit">Version du 15 décembre, 22 h 10. Détection par le réseau ADTOF (Zehren et al.), licence CC BY-NC-SA 4.0. Sons de batterie : « Big Rusty Drums » de Karoryfer Samples (CC0).</p>
+  <p class="credit">Version du 15 décembre, 22 h 20. Détection par le réseau ADTOF (Zehren et al.), licence CC BY-NC-SA 4.0. Sons de batterie : « Big Rusty Drums » de Karoryfer Samples (CC0).</p>
 </div>
 
 <div id="fb" hidden><b id="fbG"></b><span id="fbC"></span></div>
@@ -3137,14 +3140,17 @@ function renderAll(scrollToCursor = false) {
 }
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(renderAll, 200); });
 
+// "Grand": the kit with the hands, nothing else, as big as the screen allows
 function tab(which) {
+  const big = which === 'big'; if (big) which = 'kit';
   view = which;
-  for (const [id, v] of [['tKit', 'kit'], ['tRoll', 'roll'], ['tScore', 'score']]) $(id).setAttribute('aria-selected', which === v);
+  for (const [id, v] of [['tKit', 'kit'], ['tBig', 'big'], ['tRoll', 'roll'], ['tScore', 'score']]) $(id).setAttribute('aria-selected', (big ? 'big' : which) === v);
+  $('kitview').classList.toggle('full', big);
   $('kitview').hidden = which !== 'kit'; $('rollview').hidden = which !== 'roll'; $('scoreview').hidden = which !== 'score';
   if (which !== 'score') closeEdit();
   renderAll(true);
 }
-$('tKit').onclick = () => tab('kit'); $('tRoll').onclick = () => tab('roll'); $('tScore').onclick = () => tab('score');
+$('tKit').onclick = () => tab('kit'); $('tBig').onclick = () => tab('big'); $('tRoll').onclick = () => tab('roll'); $('tScore').onclick = () => tab('score');
 
 // ---------- scrolling views: lanes (canvas) or one long line of notation, both under a fixed red line ----------
 function renderLong(key, wrap, holder) {
