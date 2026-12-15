@@ -349,7 +349,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
     </section>
     <p class="empty" id="noSongs">Aucun morceau pour l'instant : importe ton premier son.</p>
   </section>
-  <p class="ver">Version du 15 décembre, 14 h 30</p>
+  <p class="ver">Version du 15 décembre, 16 h 15</p>
 </main>
 
 <div id="song" hidden>
@@ -438,7 +438,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
   </div>
   <div class="row" id="renameRow" hidden><input id="nameIn" style="flex:1;min-height:44px;border-radius:12px;border:0;box-shadow:inset 0 0 0 1px var(--line);background:var(--panel);padding:0 10px;font-size:16px"><button id="nameSet" class="main">OK</button></div>
   <div class="row"><button id="mClose" class="main more">Fermer</button></div>
-  <p class="credit">Version du 15 décembre, 14 h 30. Détection par le réseau ADTOF (Zehren et al.), licence CC BY-NC-SA 4.0. Sons de batterie : « Big Rusty Drums » de Karoryfer Samples (CC0).</p>
+  <p class="credit">Version du 15 décembre, 16 h 15. Détection par le réseau ADTOF (Zehren et al.), licence CC BY-NC-SA 4.0. Sons de batterie : « Big Rusty Drums » de Karoryfer Samples (CC0).</p>
 </div>
 
 <div id="fb" hidden><b id="fbG"></b><span id="fbC"></span></div>
@@ -962,6 +962,23 @@ function add(score, step, inst, d) {
   if (step >= score.steps) score.steps = (Math.floor(step / STEPS_PER_MEASURE) + 1) * STEPS_PER_MEASURE;
 }
 
+// Hats hidden under a snare: if a measure's hats follow a regular 8th/quarter/16th pattern, fill its gaps at snare hits.
+function completeHats(score) {
+  for (let m = 0; m * STEPS_PER_MEASURE < score.steps; m++) {
+    const base = m * STEPS_PER_MEASURE;
+    if ([0, 1, 2, 3].some(b => isTrip(score, m * 4 + b))) continue;
+    for (const per of [1, 2, 4]) {
+      const pos = []; for (let i = 0; i < STEPS_PER_MEASURE; i += per) pos.push(base + i);
+      const on = pos.filter(s => has(score, s, 'hhc')).length;
+      const offGrid = [...Array(STEPS_PER_MEASURE).keys()].filter(i => i % per && has(score, base + i, 'hhc')).length;
+      if (on >= 0.6 * pos.length && on < pos.length && offGrid === 0) {
+        for (const s of pos) if (!has(score, s, 'hhc') && has(score, s, 'snare')) add(score, s, 'hhc');
+        break;
+      }
+    }
+  }
+}
+
 // Triplet beats: off-beat hits that sit clearly on thirds of the beat rather than on 16ths.
 function findTrips(score, hits) {
   const per = new Map();
@@ -1008,6 +1025,7 @@ function quantize(hits, bpm, offset) {
     ? { bpm: bpm.bpm, offset: bpm.beats[0], beats: bpm.beats, steps: STEPS_PER_MEASURE, grid: new Map() }
     : { bpm, offset, steps: STEPS_PER_MEASURE, grid: new Map() };
   place(score, hits);
+  completeHats(score);
   return score;
 }
 
@@ -1876,16 +1894,16 @@ return { ADT_SR, ADT_FPS, ADT_CLASSES, ADT_THRESH, adtWeights, N_BINS, adtFrames
 })();
 
 // ---- transcribe.js ----
-const { refine, transcribe, MIN_SENS, DEFAULT_SENS, FAMILY, selectHits } = (() => {
+const { refine, transcribe, MIN_SENS, DEFAULT_SENS, selectHits } = (() => {
 // AI drum transcription: features -> ADTOF network -> peaks -> app instruments.
 
 const tick = () => new Promise(r => setTimeout(r, 0));
 const lin = v => 10 ** v - 1; // undo log10(1 + x)
 
 // The network gives 5 families; split them into the app's 9 instruments from the spectrum and timing.
-function refine(raw, F, T, { demote = true } = {}) {
+function refine(raw, F, T) {
   const at = (t, b) => { const f = Math.min(T - 1, Math.max(0, Math.round(t * ADT_FPS))); return lin(F[f * N_BINS + b]); };
-  if (demote) raw = demoteKicks(raw, F, T);
+  raw = demoteKicks(raw, F, T);
   // toms: pitch = the strongest low band 40 ms after the hit (where the drum rings; 1 band ~ a semitone).
   // Grouped into 1-3 drums only when the pitches really differ (groups >= 1.6 bands apart), so one
   // sound repeated (a programmed beat) stays one drum; low -> floor tom, high -> tom 1.
@@ -1911,17 +1929,15 @@ function refine(raw, F, T, { demote = true } = {}) {
     const names = k === 3 ? ['tomf', 'tom2', 'tom1'] : k === 2 ? ['tomf', 'tom1'] : [means[0] >= 9 ? 'tom1' : means[0] >= 5 ? 'tom2' : 'tomf'];
     for (const { h, c } of toms) tomOf.set(h, names[means.reduce((bi, m, i) => (Math.abs(c - m) < Math.abs(c - means[bi]) ? i : bi), 0)]);
   }
-  // how much of a hit's high end still rings `after` seconds later (bands lo..hi)
-  const ring = (h, lo, hi, after) => {
+  // cymbals: a cymbal struck again within 0.4 s is being ridden (ride); a lone one is a crash
+  const cyms = raw.filter(h => h.cls === 4);
+  const cymOf = new Map(cyms.map((h, i) => [h, (cyms[i - 1] && h.t - cyms[i - 1].t < 0.4) || (cyms[i + 1] && cyms[i + 1].t - h.t < 0.4) ? 'ride' : 'crash']));
+  // hi-hat: open when the top bands (> 7 kHz) still ring 150 ms later
+  const hatOf = h => {
     let pk = 0, later = 0;
-    for (let b = lo; b <= hi; b++) { pk += Math.max(at(h.t, b), at(h.t + 0.01, b)); later += at(h.t + after, b); }
-    return pk > 0 ? later / pk : 0;
+    for (let b = 67; b < N_BINS; b++) { pk += Math.max(at(h.t, b), at(h.t + 0.01, b)); later += at(h.t + 0.15, b); }
+    return pk > 0 && later / pk > 0.55 ? 'hho' : 'hhc';
   };
-  // cymbals: a crash washes on (still > 76 % of its level 150 ms later), a ride pings and drops
-  // (measured on the MDB Drums songs: 86 % right, the old "struck again soon = ride" rule got 60 %)
-  const cymOf = h => (ring(h, 50, N_BINS - 1, 0.15) > 0.765 ? 'crash' : 'ride');
-  // hi-hat: open when the top bands (> 7 kHz) still ring 100 ms later (85 % right, was 59 %)
-  const hatOf = h => (ring(h, 67, N_BINS - 1, 0.1) > 0.445 ? 'hho' : 'hhc');
   // loudness: how much the drum's own bands jump at the hit (for accents and ghost notes)
   const BANDS = [[0, 8], [8, 66], [0, 30], [58, 83], [45, 83]];
   const loud = h => {
@@ -1931,7 +1947,7 @@ function refine(raw, F, T, { demote = true } = {}) {
   // a tom at the same moment as a stronger snare is the snare ringing the toms: drop it
   const snares = raw.filter(h => h.cls === 1);
   raw = raw.filter(h => h.cls !== 2 || !snares.some(s => Math.abs(s.t - h.t) < 0.03 && s.p / ADT_THRESH[1] >= h.p / ADT_THRESH[2]));
-  return raw.map(h => ({ t: h.t, vel: h.vel ?? 1, loud: Math.round(loud(h) * 1000) / 1000, cls: h.cls, p: h.p ?? 1, inst: h.cls === 0 ? 'kick' : h.cls === 1 ? 'snare' : h.cls === 2 ? tomOf.get(h) : h.cls === 3 ? hatOf(h) : cymOf(h) }));
+  return raw.map(h => ({ t: h.t, vel: h.vel ?? 1, loud: Math.round(loud(h) * 1000) / 1000, cls: h.cls, p: h.p ?? 1, inst: h.cls === 0 ? 'kick' : h.cls === 1 ? 'snare' : h.cls === 2 ? tomOf.get(h) : h.cls === 3 ? hatOf(h) : cymOf.get(h) }));
 }
 
 // Kicks: the network also fires on bass-guitar notes. A real kick has a beater click (a jump in
@@ -1973,16 +1989,13 @@ async function transcribe(x, { onProgress, runner } = {}) {
   return cands;
 }
 
-const MIN_SENS = 0.3;
+const MIN_SENS = 0.5;
 const DEFAULT_SENS = 0.85; // a little more sensitive than the paper's thresholds: missed notes annoy more than extra ones
 // Candidates whose strength clears threshold x sens (sens in [MIN_SENS, 1.5]; lower = more notes).
 // sens: one number, or one per family [kick, snare, toms, hi-hat, cymbals].
-// Per family (kick, snare, toms, hi-hat, cymbals): how much of the network's threshold to use, tuned on
-// the 23 MDB Drums songs (rock/pop F-measure 87.8 -> 92.2). The sensitivity sliders scale these.
-const FAMILY = [0.5, 0.7, 1.4, 1.2, 1.1]; // kick a notch above the best score (0.4) to keep bass notes out
-const selectHits = (cands, sens = DEFAULT_SENS) => cands.filter(h => h.cls === undefined || h.p >= ADT_THRESH[h.cls] * FAMILY[h.cls] * (Array.isArray(sens) ? sens[h.cls] ?? DEFAULT_SENS : sens) / DEFAULT_SENS);
+const selectHits = (cands, sens = DEFAULT_SENS) => cands.filter(h => h.cls === undefined || h.p >= ADT_THRESH[h.cls] * (Array.isArray(sens) ? sens[h.cls] ?? DEFAULT_SENS : sens));
 
-return { refine, transcribe, MIN_SENS, DEFAULT_SENS, FAMILY, selectHits };
+return { refine, transcribe, MIN_SENS, DEFAULT_SENS, selectHits };
 })();
 
 // ---- lanes.js ----
