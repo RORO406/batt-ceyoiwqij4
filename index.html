@@ -349,7 +349,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
     </section>
     <p class="empty" id="noSongs">Aucun morceau pour l'instant : importe ton premier son.</p>
   </section>
-  <p class="ver">Version du 15 décembre, 14 h 00</p>
+  <p class="ver">Version du 15 décembre, 14 h 30</p>
 </main>
 
 <div id="song" hidden>
@@ -438,7 +438,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
   </div>
   <div class="row" id="renameRow" hidden><input id="nameIn" style="flex:1;min-height:44px;border-radius:12px;border:0;box-shadow:inset 0 0 0 1px var(--line);background:var(--panel);padding:0 10px;font-size:16px"><button id="nameSet" class="main">OK</button></div>
   <div class="row"><button id="mClose" class="main more">Fermer</button></div>
-  <p class="credit">Version du 15 décembre, 14 h 00. Détection par le réseau ADTOF (Zehren et al.), licence CC BY-NC-SA 4.0. Sons de batterie : « Big Rusty Drums » de Karoryfer Samples (CC0).</p>
+  <p class="credit">Version du 15 décembre, 14 h 30. Détection par le réseau ADTOF (Zehren et al.), licence CC BY-NC-SA 4.0. Sons de batterie : « Big Rusty Drums » de Karoryfer Samples (CC0).</p>
 </div>
 
 <div id="fb" hidden><b id="fbG"></b><span id="fbC"></span></div>
@@ -1886,12 +1886,31 @@ const lin = v => 10 ** v - 1; // undo log10(1 + x)
 function refine(raw, F, T, { demote = true } = {}) {
   const at = (t, b) => { const f = Math.min(T - 1, Math.max(0, Math.round(t * ADT_FPS))); return lin(F[f * N_BINS + b]); };
   if (demote) raw = demoteKicks(raw, F, T);
-  // toms: pitch from the spectral centroid of bands 0-24 (about 40-600 Hz), split in three by rank
-  const toms = raw.filter(h => h.cls === 2).map(h => { let s = 0, w = 0; for (let b = 0; b <= 24; b++) { const e = at(h.t, b); s += e * b; w += e; } return { h, c: w ? s / w : 12 }; });
-  const sorted = toms.map(x => x.c).sort((a, b) => a - b);
-  const q = p => sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))];
-  const lo = sorted.length >= 3 ? q(1 / 3) : 8, hi = sorted.length >= 3 ? q(2 / 3) : 12;
-  const tomOf = new Map(toms.map(({ h, c }) => [h, c >= hi ? 'tom1' : c >= lo ? 'tom2' : 'tomf']));
+  // toms: pitch = the strongest low band 40 ms after the hit (where the drum rings; 1 band ~ a semitone).
+  // Grouped into 1-3 drums only when the pitches really differ (groups >= 1.6 bands apart), so one
+  // sound repeated (a programmed beat) stays one drum; low -> floor tom, high -> tom 1.
+  const pitch = t => {
+    const f = Math.min(T - 1, Math.max(0, Math.round(t * ADT_FPS) + 4)), e = b => F[f * N_BINS + Math.max(0, Math.min(30, b))];
+    let bi = 0; for (let b = 1; b <= 30; b++) if (e(b) > e(bi)) bi = b;
+    const l = e(bi - 1), c = e(bi), r = e(bi + 1), d = l - 2 * c + r;
+    return bi + (d < 0 && bi > 0 && bi < 30 ? Math.max(-0.5, Math.min(0.5, 0.5 * (l - r) / d)) : 0);
+  };
+  const toms = raw.filter(h => h.cls === 2).map(h => ({ h, c: pitch(h.t) }));
+  const tomOf = new Map(toms.map(({ h }) => [h, 'tom2']));
+  if (toms.length) {
+    const v = toms.map(x => x.c).sort((a, b) => a - b), n = v.length;
+    const kmeans = k => { let m = Array.from({ length: k }, (_, i) => v[Math.floor((i + 0.5) / k * n)]); let lab = [];
+      for (let it = 0; it < 20; it++) { lab = v.map(x => m.reduce((bi, c, i) => (Math.abs(x - c) < Math.abs(x - m[bi]) ? i : bi), 0)); m = m.map((c, i) => { const g = v.filter((_, j) => lab[j] === i); return g.length ? g.reduce((a, b) => a + b) / g.length : c; }); }
+      const size = m.map((_, i) => lab.filter(l => l === i).length); return { m, size }; };
+    let k = 1, means = [v[n >> 1]];
+    for (const kk of [3, 2]) {
+      if (n < kk * 2) continue;
+      const { m, size } = kmeans(kk), ms = [...m].sort((a, b) => a - b);
+      if (ms.every((x, i) => !i || x - ms[i - 1] >= 1.6) && size.every(s => s >= Math.max(2, 0.08 * n))) { k = kk; means = ms; break; }
+    }
+    const names = k === 3 ? ['tomf', 'tom2', 'tom1'] : k === 2 ? ['tomf', 'tom1'] : [means[0] >= 9 ? 'tom1' : means[0] >= 5 ? 'tom2' : 'tomf'];
+    for (const { h, c } of toms) tomOf.set(h, names[means.reduce((bi, m, i) => (Math.abs(c - m) < Math.abs(c - means[bi]) ? i : bi), 0)]);
+  }
   // how much of a hit's high end still rings `after` seconds later (bands lo..hi)
   const ring = (h, lo, hi, after) => {
     let pk = 0, later = 0;
