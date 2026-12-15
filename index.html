@@ -1292,7 +1292,7 @@ const padOf = inst => BASE_POV[inst] || inst;
 function assignHands(insts) {
   const out = { foot: insts.includes('kick') };
   for (const i of insts) {
-    if (i === 'kick' || !(padOf(i) in POV_PADS)) continue;
+    if (i === 'kick' || !(padOf(i) in POV_PADS || padOf(i) === 'crash2')) continue;
     const pref = PREF[padOf(i)] || 'R', other = pref === 'R' ? 'L' : 'R';
     if (!out[pref]) out[pref] = i; else if (!out[other]) out[other] = i;
   }
