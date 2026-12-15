@@ -349,7 +349,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
     </section>
     <p class="empty" id="noSongs">Aucun morceau pour l'instant : importe ton premier son.</p>
   </section>
-  <p class="ver">Version du 15 décembre, 16 h 15</p>
+  <p class="ver">Version du 15 décembre, 22 h 00</p>
 </main>
 
 <div id="song" hidden>
@@ -438,7 +438,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
   </div>
   <div class="row" id="renameRow" hidden><input id="nameIn" style="flex:1;min-height:44px;border-radius:12px;border:0;box-shadow:inset 0 0 0 1px var(--line);background:var(--panel);padding:0 10px;font-size:16px"><button id="nameSet" class="main">OK</button></div>
   <div class="row"><button id="mClose" class="main more">Fermer</button></div>
-  <p class="credit">Version du 15 décembre, 16 h 15. Détection par le réseau ADTOF (Zehren et al.), licence CC BY-NC-SA 4.0. Sons de batterie : « Big Rusty Drums » de Karoryfer Samples (CC0).</p>
+  <p class="credit">Version du 15 décembre, 22 h 00. Détection par le réseau ADTOF (Zehren et al.), licence CC BY-NC-SA 4.0. Sons de batterie : « Big Rusty Drums » de Karoryfer Samples (CC0).</p>
 </div>
 
 <div id="fb" hidden><b id="fbG"></b><span id="fbC"></span></div>
@@ -1411,7 +1411,7 @@ function armsSvg(cls = '') {
   const shadow = h => `<g id="shd-${h}" class="shd"><path class="ash" d=""/><g class="sshg"><path d="M-30 -5.6L60 -4.4L92 -2.6L98 0L92 2.6L60 4.4L-30 5.6Z"/></g></g>`;
   const limbG = (c, fill) => `<g class="lg ${c}"><path class="o" d=""/><path class="fill" fill="url(#${fill})" d=""/></g>`;
   const arm = h => `<g id="arm-${h}" class="arm">` +
-    limbG('upper', id + 's') + `<g class="lg shirt"><path class="o" d=""/><path class="fill" fill="url(#${id}t)" d=""/><path class="fold" d=""/></g>` + limbG('fore', id + 's') +
+     limbG('fore', id + 's') +
     `<g class="stickg"><path class="wood" fill="url(#${id}w)" d="M-30 -5.6L60 -4.4L90 -2.4Q93 -2.2 94 -2.8A3.4 3.4 0 1 1 94 2.8Q93 2.2 90 2.4L60 4.4L-30 5.6Q-33 0 -30 -5.6Z"/></g>` +
     `<g class="handg">` +
       `<path class="palm" fill="url(#${id}h)" d="M-26 -12Q-14 -16 2 -15Q12 -14 14 -9L14 10Q12 14 2 15Q-14 16 -26 11Q-30 0 -26 -12Z"/>` +
@@ -1477,10 +1477,9 @@ function drawArm(g, h, tip, len, G, wrist = 0, root) {
   const W = { x: H.x - fx / fl * 16 * k, y: H.y - fy / fl * 16 * k }; // wrist, behind the fist
   const thumbSide = fx * sy - fy * sx < 0 ? 1 : -1; // the stick leaves the fist between thumb and index
   const wu = 44, we = 34, ww = 23; // widths: upper arm, elbow, wrist
-  const M = { x: S.x + (E.x - S.x) * 0.5, y: S.y + (E.y - S.y) * 0.5 }, M2 = { x: S.x + (E.x - S.x) * 0.54, y: S.y + (E.y - S.y) * 0.54 };
-  placeLimb(g.querySelector('.upper'), S, E, wu, we, 3);
-  placeLimb(g.querySelector('.shirt'), S, M2, wu + 12, wu + 20, 3, sleeveLocal);
-  placeLimb(g.querySelector('.fore'), E, W, we, ww, 3);
+  // only the forearm is drawn: it comes in from below the picture (started well behind the elbow)
+  const B = { x: E.x - (W.x - E.x) * 1.2, y: E.y - (W.y - E.y) * 1.2 };
+  placeLimb(g.querySelector('.fore'), B, W, we + 6, ww, 3);
   const tr = `rotate(${deg.toFixed(1)})`;
   g.querySelector('.stickg').setAttribute('transform', `translate(${f1(H.x)} ${f1(H.y)}) ${tr} scale(${(sl / 94).toFixed(3)} ${k.toFixed(3)})`);
   g.querySelector('.handg').setAttribute('transform', `translate(${f1(H.x)} ${f1(H.y)}) rotate(${fdeg.toFixed(1)}) scale(${k.toFixed(3)} ${(thumbSide * k).toFixed(3)})`);
@@ -1571,7 +1570,7 @@ function renderKit(ns = 'k', { arms = false } = {}) {
     (id === 'kick' ? `<g class="beater"><use href="#${ns}ph" clip-path="url(#${ns}c-beater)"/></g>` : '') +
     `<ellipse class="soon" cx="${cx}" cy="${cy}" rx="${rx + 6}" ry="${ry + 5}"/>` +
     `<title>${KIT_LABELS[id]}</title></g>`).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="kit photo" viewBox="0 0 800 ${arms ? 660 : 579}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Batterie">` +
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="kit photo" viewBox="0 0 800 ${arms ? 600 : 579}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Batterie">` +
     `<defs><image id="${ns}ph" href="${PHOTO}" width="800" height="579"/>${clips}</defs>` +
     `<use href="#${ns}ph"/>${pads}${arms ? armsSvg('big') : ''}</svg>`;
 }
