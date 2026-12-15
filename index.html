@@ -349,7 +349,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
     </section>
     <p class="empty" id="noSongs">Aucun morceau pour l'instant : importe ton premier son.</p>
   </section>
-  <p class="ver">Version du 15 décembre, 22 h 00</p>
+  <p class="ver">Version du 15 décembre, 22 h 10</p>
 </main>
 
 <div id="song" hidden>
@@ -438,7 +438,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
   </div>
   <div class="row" id="renameRow" hidden><input id="nameIn" style="flex:1;min-height:44px;border-radius:12px;border:0;box-shadow:inset 0 0 0 1px var(--line);background:var(--panel);padding:0 10px;font-size:16px"><button id="nameSet" class="main">OK</button></div>
   <div class="row"><button id="mClose" class="main more">Fermer</button></div>
-  <p class="credit">Version du 15 décembre, 22 h 00. Détection par le réseau ADTOF (Zehren et al.), licence CC BY-NC-SA 4.0. Sons de batterie : « Big Rusty Drums » de Karoryfer Samples (CC0).</p>
+  <p class="credit">Version du 15 décembre, 22 h 10. Détection par le réseau ADTOF (Zehren et al.), licence CC BY-NC-SA 4.0. Sons de batterie : « Big Rusty Drums » de Karoryfer Samples (CC0).</p>
 </div>
 
 <div id="fb" hidden><b id="fbG"></b><span id="fbC"></span></div>
@@ -1407,18 +1407,19 @@ function armsSvg(cls = '') {
     `<linearGradient id="${id}t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#15171c"/><stop offset=".3" stop-color="#454a57"/><stop offset=".55" stop-color="#30343e"/><stop offset="1" stop-color="#111317"/></linearGradient>` +
     `<linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a6a33"/><stop offset=".3" stop-color="#f3d39c"/><stop offset=".55" stop-color="#e0b170"/><stop offset="1" stop-color="#8a5c28"/></linearGradient>` +
     `<radialGradient id="${id}h" cx=".42" cy=".4" r=".7"><stop offset="0" stop-color="#f1c8a4"/><stop offset=".6" stop-color="#d79f77"/><stop offset="1" stop-color="#9a6646"/></radialGradient>` +
+    `<linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d39a6e" stop-opacity="0"/><stop offset="1" stop-color="#d39a6e"/></linearGradient>` +
     `<radialGradient id="${id}k" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#f6d3b3"/><stop offset="1" stop-color="#b97f59"/></radialGradient></defs>`;
   const shadow = h => `<g id="shd-${h}" class="shd"><path class="ash" d=""/><g class="sshg"><path d="M-30 -5.6L60 -4.4L92 -2.6L98 0L92 2.6L60 4.4L-30 5.6Z"/></g></g>`;
   const limbG = (c, fill) => `<g class="lg ${c}"><path class="o" d=""/><path class="fill" fill="url(#${fill})" d=""/></g>`;
   const arm = h => `<g id="arm-${h}" class="arm">` +
-     limbG('fore', id + 's') +
+     
     `<g class="stickg"><path class="wood" fill="url(#${id}w)" d="M-30 -5.6L60 -4.4L90 -2.4Q93 -2.2 94 -2.8A3.4 3.4 0 1 1 94 2.8Q93 2.2 90 2.4L60 4.4L-30 5.6Q-33 0 -30 -5.6Z"/></g>` +
     `<g class="handg">` +
-      `<path class="palm" fill="url(#${id}h)" d="M-26 -12Q-14 -16 2 -15Q12 -14 14 -9L14 10Q12 14 2 15Q-14 16 -26 11Q-30 0 -26 -12Z"/>` +
-      `<g class="knk" fill="url(#${id}k)"><ellipse cx="13" cy="-9.6" rx="4.6" ry="3.6"/><ellipse cx="14.5" cy="-3" rx="4.6" ry="3.4"/><ellipse cx="14.5" cy="3.4" rx="4.4" ry="3.3"/><ellipse cx="13" cy="9.4" rx="4" ry="3"/></g>` +
-      `<path class="crease" d="M9 -12q3 12 0 24"/>` +
-      `<path class="tendon" d="M-24 -6Q-12 -8 4 -9M-24 0Q-12 -1 5 -2M-24 6Q-12 6 4 5"/>` +
-      `<path class="thumb" fill="url(#${id}k)" d="M-16 -12Q-4 -21 14 -21Q22 -21 23 -18Q22 -14 13 -14Q0 -13 -10 -8Z"/><path class="nail" d="M16.5 -19.6q4 .1 5 2"/>` +
+      `<path class="wristfade" fill="url(#${id}f)" d="M-46 -11Q-36 -13 -24 -13L-24 12Q-36 12 -46 10Z"/>` +
+      `<path class="palm" fill="url(#${id}h)" d="M-26 -13Q-12 -17 4 -16Q15 -15 17 -8Q18 0 17 8Q15 15 4 16Q-12 17 -26 13Q-30 0 -26 -13Z"/>` +
+      `<path class="crease" d="M10 -12Q13 -6 10 -2M11 -1Q14 4 11 8M10 9Q12 12 9 14"/>` +
+      `<path class="tendon" d="M-20 -5Q-8 -7 6 -9M-20 1Q-8 0 7 -1M-20 6Q-8 7 6 7"/>` +
+      `<path class="thumb" fill="url(#${id}k)" d="M-14 -13Q-2 -21 13 -20Q20 -19 20 -15Q19 -12 12 -13Q0 -13 -9 -8Z"/><path class="nail" d="M14 -18.6q3.6 .3 4.6 2"/>` +
     `</g></g>`;
   return `<g class="arms ${cls}">${defs}${shadow('L') + shadow('R')}${arm('L') + arm('R')}</g>`;
 }
@@ -1478,15 +1479,13 @@ function drawArm(g, h, tip, len, G, wrist = 0, root) {
   const thumbSide = fx * sy - fy * sx < 0 ? 1 : -1; // the stick leaves the fist between thumb and index
   const wu = 44, we = 34, ww = 23; // widths: upper arm, elbow, wrist
   // only the forearm is drawn: it comes in from below the picture (started well behind the elbow)
-  const B = { x: E.x - (W.x - E.x) * 1.2, y: E.y - (W.y - E.y) * 1.2 };
-  placeLimb(g.querySelector('.fore'), B, W, we + 6, ww, 3);
+  // only the hands are drawn (the forearm sets which way each hand points)
   const tr = `rotate(${deg.toFixed(1)})`;
   g.querySelector('.stickg').setAttribute('transform', `translate(${f1(H.x)} ${f1(H.y)}) ${tr} scale(${(sl / 94).toFixed(3)} ${k.toFixed(3)})`);
   g.querySelector('.handg').setAttribute('transform', `translate(${f1(H.x)} ${f1(H.y)}) rotate(${fdeg.toFixed(1)}) scale(${k.toFixed(3)} ${(thumbSide * k).toFixed(3)})`);
   // shadows on the kit: further away and softer the higher the stick and hand are
   const sh = root?.querySelector('#shd-' + h); if (!sh) return;
   const lift = Math.max(0, (1 - len) / 0.28), o = 6 + lift * 18, ow = 6 + wrist * 14;
-  sh.querySelector('.ash').setAttribute('d', limb({ x: E.x + ow, y: E.y + ow * 1.4 }, { x: W.x + ow, y: W.y + ow * 1.4 }, we * 0.9, ww * 0.9));
   sh.querySelector('.sshg').setAttribute('transform', `translate(${f1(H.x + ow)} ${f1(H.y + ow * 1.4)}) rotate(${(Math.atan2(tip.y + o * 1.4 - H.y - ow * 1.4, tip.x + o - H.x - ow) * 180 / Math.PI).toFixed(1)}) scale(${(Math.hypot(tip.x + o - H.x - ow, tip.y + o * 1.4 - H.y - ow * 1.4) / 94).toFixed(3)} ${k.toFixed(3)})`);
   sh.style.opacity = (0.32 - lift * 0.12).toFixed(2);
 }
@@ -1570,7 +1569,7 @@ function renderKit(ns = 'k', { arms = false } = {}) {
     (id === 'kick' ? `<g class="beater"><use href="#${ns}ph" clip-path="url(#${ns}c-beater)"/></g>` : '') +
     `<ellipse class="soon" cx="${cx}" cy="${cy}" rx="${rx + 6}" ry="${ry + 5}"/>` +
     `<title>${KIT_LABELS[id]}</title></g>`).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="kit photo" viewBox="0 0 800 ${arms ? 600 : 579}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Batterie">` +
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="kit photo" viewBox="0 0 800 579" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Batterie">` +
     `<defs><image id="${ns}ph" href="${PHOTO}" width="800" height="579"/>${clips}</defs>` +
     `<use href="#${ns}ph"/>${pads}${arms ? armsSvg('big') : ''}</svg>`;
 }
