@@ -146,13 +146,17 @@ h1{font-family:Anton,Archivo,sans-serif;font-weight:400}
 .pov .knuckle{fill:none;stroke:#8a5a3c;stroke-width:1.4;stroke-linecap:round}
 .pov .pvmv,.pov #pv-beater{transform-box:view-box}
 /* the same arms over the kit photo (photo pixels are ~1.9x bigger) */
-.kit .arms .sleeve,.kit .arms .fore,.kit .arms .cuff{fill:none;stroke-linecap:round}
-.kit .arms .sleeve{stroke:#2f5d9e;stroke-width:50}.kit .arms .fore{stroke:#3a6fb8;stroke-width:38}
-.kit .arms .sleeve.o,.kit .arms .fore.o{stroke:#141218}.kit .arms .sleeve.o{stroke-width:58}.kit .arms .fore.o{stroke-width:46}
-.kit .arms .cuff{stroke:#24497c;stroke-width:41;stroke-linecap:butt}
-.kit .arms .wood{fill:#e9be7f;stroke:#4a2f10;stroke-width:1.2}.kit .arms .tip{fill:#f8e6c4}
-.kit .arms .hand{fill:#e7b58f;stroke:#3a2214;stroke-width:2}.kit .arms .knuckle{fill:none;stroke:#8a5a3c;stroke-width:1.3;stroke-linecap:round}
 .kit .arms{pointer-events:none}
+.arms .o{fill:#3b2417;opacity:.9}
+.arms .shirt .o{fill:#0b0c0f;opacity:.8}
+.arms .fold{fill:none;stroke:#0d0e12;stroke-width:2;opacity:.55;stroke-linecap:round}
+.arms .wood{stroke:#5a3814;stroke-width:.7}
+.arms .palm{stroke:#5a3522;stroke-width:1.1}
+.arms .knk ellipse{stroke:#5a3522;stroke-width:1}
+.arms .crease,.arms .tendon{fill:none;stroke:#a86f4c;stroke-width:1;stroke-linecap:round;opacity:.55}
+.arms .thumb{stroke:#5a3522;stroke-width:1.1}
+.arms .nail{fill:none;stroke:#fbe3d0;stroke-width:1.5;stroke-linecap:round;opacity:.9}
+.arms .shd{fill:#000}
 #kitbot{position:relative;z-index:2;display:grid;grid-template-rows:auto clamp(96px,24dvh,190px);gap:6px;padding:6px 8px 8px;background:var(--panel);border-bottom:1px solid var(--line)}
 .seg.mini{flex:none;width:min(260px,70%)}
 .seg.mini button{min-height:34px;font-size:14px}
@@ -345,7 +349,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
     </section>
     <p class="empty" id="noSongs">Aucun morceau pour l'instant : importe ton premier son.</p>
   </section>
-  <p class="ver">Version du 15 décembre, 12 h 15</p>
+  <p class="ver">Version du 15 décembre, 13 h 30</p>
 </main>
 
 <div id="song" hidden>
@@ -434,7 +438,7 @@ button.on{background:var(--teal);color:#06121c;box-shadow:0 0 16px rgba(79,182,2
   </div>
   <div class="row" id="renameRow" hidden><input id="nameIn" style="flex:1;min-height:44px;border-radius:12px;border:0;box-shadow:inset 0 0 0 1px var(--line);background:var(--panel);padding:0 10px;font-size:16px"><button id="nameSet" class="main">OK</button></div>
   <div class="row"><button id="mClose" class="main more">Fermer</button></div>
-  <p class="credit">Version du 15 décembre, 12 h 15. Détection par le réseau ADTOF (Zehren et al.), licence CC BY-NC-SA 4.0. Sons de batterie : « Big Rusty Drums » de Karoryfer Samples (CC0).</p>
+  <p class="credit">Version du 15 décembre, 13 h 30. Détection par le réseau ADTOF (Zehren et al.), licence CC BY-NC-SA 4.0. Sons de batterie : « Big Rusty Drums » de Karoryfer Samples (CC0).</p>
 </div>
 
 <div id="fb" hidden><b id="fbG"></b><span id="fbC"></span></div>
@@ -1337,9 +1341,9 @@ const POV_GEOM = {
 const PHOTO_T = { snare: [298, 318], tom1: [333, 172], tom2: [470, 172], tomf: [555, 320], crash: [268, 88], crash2: [590, 96], ride: [690, 238], hhc: [168, 262] };
 const PHOTO_GEOM = {
   rest: { L: { x: 305, y: 340 }, R: { x: 175, y: 280 } },
-  shoulder: { L: { x: 265, y: 720 }, R: { x: 565, y: 720 } },
-  anchor: { L: { x: 252, y: 585 }, R: { x: 548, y: 585 } },
-  upper: 160, fore: 160, stick: 200, k: 1.45, lift: 40,
+  shoulder: { L: { x: 245, y: 730 }, R: { x: 575, y: 730 } },
+  anchor: { L: { x: 150, y: 620 }, R: { x: 650, y: 620 } },
+  upper: 185, fore: 165, stick: 205, k: 1.75, lift: 40,
   target: (h, id) => { const [x, y] = PHOTO_T[padOf(id)] || PHOTO_T.snare; return { x: x + (h === 'L' ? 12 : -12), y }; },
 };
 
@@ -1392,12 +1396,57 @@ function renderPovKit() {
     cymbal('crash', P.crash) + cymbal('ride', P.ride) + cymbal('hhc', P.hhc) +
     armsSvg() + `</svg>`;
 }
-// The two arms (outline, sleeve, forearm, cuff, stick, hand), positioned every frame by povDraw.
+// The two arms, positioned every frame by povDraw. Seen from above and behind the drummer:
+// black t-shirt sleeve, shaded skin, a fist round the stick (thumb along it, fingers wrapped under),
+// wooden sticks with a bead, and soft shadows on the kit that move away as the sticks rise.
 function armsSvg(cls = '') {
-  const arm = h => `<g id="arm-${h}" class="arm"><path class="sleeve o" d=""/><path class="fore o" d=""/><path class="sleeve" d=""/><path class="fore" d=""/><path class="cuff" d=""/>` +
-    `<g class="stickg"><path d="M-14 -5.5L92 -3.2Q102 0 92 3.2L-14 5.5Z" class="wood"/><path d="M90 -3.4Q102 0 90 3.4Z" class="tip"/></g>` +
-    `<g class="handg"><ellipse rx="15" ry="12" class="hand"/><path d="M-6 -11Q2 -14 9 -9M-8 -4Q2 -8 12 -3M-8 3Q2 0 12 4" class="knuckle"/></g></g>`;
-  return `<g class="arms ${cls}">${arm('L') + arm('R')}</g>`;
+  const id = 'w' + cls;
+  // cylinder shading across each limb (edges darker, a lit band), wood across the stick, rounded fist
+  const defs = `<defs>` +
+    `<linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8c5a3c"/><stop offset=".22" stop-color="#d9a37b"/><stop offset=".42" stop-color="#f0c7a3"/><stop offset=".7" stop-color="#cf9670"/><stop offset="1" stop-color="#7d4f33"/></linearGradient>` +
+    `<linearGradient id="${id}t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#15171c"/><stop offset=".3" stop-color="#454a57"/><stop offset=".55" stop-color="#30343e"/><stop offset="1" stop-color="#111317"/></linearGradient>` +
+    `<linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a6a33"/><stop offset=".3" stop-color="#f3d39c"/><stop offset=".55" stop-color="#e0b170"/><stop offset="1" stop-color="#8a5c28"/></linearGradient>` +
+    `<radialGradient id="${id}h" cx=".42" cy=".4" r=".7"><stop offset="0" stop-color="#f1c8a4"/><stop offset=".6" stop-color="#d79f77"/><stop offset="1" stop-color="#9a6646"/></radialGradient>` +
+    `<radialGradient id="${id}k" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#f6d3b3"/><stop offset="1" stop-color="#b97f59"/></radialGradient></defs>`;
+  const shadow = h => `<g id="shd-${h}" class="shd"><path class="ash" d=""/><g class="sshg"><path d="M-30 -5.6L60 -4.4L92 -2.6L98 0L92 2.6L60 4.4L-30 5.6Z"/></g></g>`;
+  const limbG = (c, fill) => `<g class="lg ${c}"><path class="o" d=""/><path class="fill" fill="url(#${fill})" d=""/></g>`;
+  const arm = h => `<g id="arm-${h}" class="arm">` +
+    limbG('upper', id + 's') + `<g class="lg shirt"><path class="o" d=""/><path class="fill" fill="url(#${id}t)" d=""/><path class="fold" d=""/></g>` + limbG('fore', id + 's') +
+    `<g class="stickg"><path class="wood" fill="url(#${id}w)" d="M-30 -5.6L60 -4.4L90 -2.4Q93 -2.2 94 -2.8A3.4 3.4 0 1 1 94 2.8Q93 2.2 90 2.4L60 4.4L-30 5.6Q-33 0 -30 -5.6Z"/></g>` +
+    `<g class="handg">` +
+      `<path class="palm" fill="url(#${id}h)" d="M-26 -12Q-14 -16 2 -15Q12 -14 14 -9L14 10Q12 14 2 15Q-14 16 -26 11Q-30 0 -26 -12Z"/>` +
+      `<g class="knk" fill="url(#${id}k)"><ellipse cx="13" cy="-9.6" rx="4.6" ry="3.6"/><ellipse cx="14.5" cy="-3" rx="4.6" ry="3.4"/><ellipse cx="14.5" cy="3.4" rx="4.4" ry="3.3"/><ellipse cx="13" cy="9.4" rx="4" ry="3"/></g>` +
+      `<path class="crease" d="M9 -12q3 12 0 24"/>` +
+      `<path class="tendon" d="M-24 -6Q-12 -8 4 -9M-24 0Q-12 -1 5 -2M-24 6Q-12 6 4 5"/>` +
+      `<path class="thumb" fill="url(#${id}k)" d="M-16 -12Q-4 -21 14 -21Q22 -21 23 -18Q22 -14 13 -14Q0 -13 -10 -8Z"/><path class="nail" d="M16.5 -19.6q4 .1 5 2"/>` +
+    `</g></g>`;
+  return `<g class="arms ${cls}">${defs}${shadow('L') + shadow('R')}${arm('L') + arm('R')}</g>`;
+}
+// a limb drawn along its own axis (so the shading wraps round it): length len, widths w1 -> w2
+function limbLocal(len, w1, w2) {
+  const r1 = w1 / 2, r2 = w2 / 2;
+  return `M0 ${f1(-r1)}L${f1(len)} ${f1(-r2)}A${f1(r2)} ${f1(r2)} 0 0 1 ${f1(len)} ${f1(r2)}L0 ${f1(r1)}A${f1(r1)} ${f1(r1)} 0 0 1 0 ${f1(-r1)}Z`;
+}
+// a t-shirt sleeve: rounded at the shoulder, cut straight and a little flared at the hem
+function sleeveLocal(len, w1, w2) {
+  const r1 = w1 / 2, r2 = w2 / 2;
+  return `M0 ${f1(-r1)}L${f1(len)} ${f1(-r2)}Q${f1(len + 3)} 0 ${f1(len)} ${f1(r2)}L0 ${f1(r1)}A${f1(r1)} ${f1(r1)} 0 0 1 0 ${f1(-r1)}Z`;
+}
+function placeLimb(g, P1, P2, w1, w2, out = 4, shape = limbLocal) {
+  if (!g) return;
+  const len = Math.hypot(P2.x - P1.x, P2.y - P1.y), deg = Math.atan2(P2.y - P1.y, P2.x - P1.x) * 180 / Math.PI;
+  g.setAttribute('transform', `translate(${f1(P1.x)} ${f1(P1.y)}) rotate(${deg.toFixed(1)})`);
+  const o = g.querySelector('.o'), f = g.querySelector('.fill') || g.querySelector('.hem');
+  if (o) o.setAttribute('d', shape(len, w1 + out, w2 + out));
+  f.setAttribute('d', shape(len, w1, w2));
+  const fold = g.querySelector('.fold'); if (fold) fold.setAttribute('d', `M${f1(len * 0.35)} ${f1(-w1 * 0.3)}Q${f1(len * 0.6)} ${f1(-w1 * 0.1)} ${f1(len * 0.9)} ${f1(-w2 * 0.28)}M${f1(len * 0.5)} ${f1(w1 * 0.25)}Q${f1(len * 0.75)} ${f1(w1 * 0.1)} ${f1(len * 0.95)} ${f1(w2 * 0.3)}`);
+}
+// a limb segment from P1 (width w1) to P2 (width w2) with round ends; off shifts it sideways
+function limb(P1, P2, w1, w2, off = 0) {
+  const dx = P2.x - P1.x, dy = P2.y - P1.y, d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d;
+  const a = { x: P1.x + nx * off, y: P1.y + ny * off }, b = { x: P2.x + nx * off, y: P2.y + ny * off };
+  const r1 = w1 / 2, r2 = w2 / 2;
+  return `M${f1(a.x + nx * r1)} ${f1(a.y + ny * r1)}L${f1(b.x + nx * r2)} ${f1(b.y + ny * r2)}A${f1(r2)} ${f1(r2)} 0 0 0 ${f1(b.x - nx * r2)} ${f1(b.y - ny * r2)}L${f1(a.x - nx * r1)} ${f1(a.y - ny * r1)}A${f1(r1)} ${f1(r1)} 0 0 0 ${f1(a.x + nx * r1)} ${f1(a.y + ny * r1)}Z`;
 }
 
 // Browser: strokes are queued per hand and drawn every frame by povDraw (arms follow the stick).
@@ -1411,17 +1460,36 @@ function povStrike(root, insts, ms = 170, G = POV_GEOM) {
 }
 const DOWN = 0.4;
 const f1 = v => v.toFixed(1);
-function drawArm(g, h, tip, len, G) {
-  // the hand slides along the line from the anchor to the tip so the stick keeps its length
+function drawArm(g, h, tip, len, G, wrist = 0, root) {
+  // the hand slides along the line from the anchor to the tip so the stick keeps its length;
+  // a raised hand comes up towards the camera (nearer the drummer, a little bigger)
   const A = G.anchor[h], dx = tip.x - A.x, dy = tip.y - A.y, dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl;
-  const L = G.stick * len, H = { x: tip.x - ux * L, y: tip.y - uy * L };
-  const S = G.shoulder[h], E = armIK(S, H, G.upper, G.fore, h), deg = Math.atan2(uy, ux) * 180 / Math.PI;
-  for (const el of g.querySelectorAll('.sleeve')) el.setAttribute('d', `M${f1(S.x)} ${f1(S.y)}L${f1(E.x)} ${f1(E.y)}`);
-  for (const el of g.querySelectorAll('.fore')) el.setAttribute('d', `M${f1(E.x)} ${f1(E.y)}L${f1(H.x)} ${f1(H.y)}`);
-  const cx = E.x + (H.x - E.x) * 0.72, cy = E.y + (H.y - E.y) * 0.72;
-  g.querySelector('.cuff').setAttribute('d', `M${f1(cx)} ${f1(cy)}L${f1(cx + (H.x - E.x) * 0.06)} ${f1(cy + (H.y - E.y) * 0.06)}`);
-  g.querySelector('.stickg').setAttribute('transform', `translate(${f1(H.x)} ${f1(H.y)}) rotate(${deg.toFixed(1)}) scale(${(len * G.stick / 100).toFixed(3)} ${G.k})`);
-  g.querySelector('.handg').setAttribute('transform', `translate(${f1(H.x)} ${f1(H.y)}) rotate(${deg.toFixed(1)}) scale(${G.k})`);
+  const L = G.stick * len, H = { x: tip.x - ux * L, y: tip.y - uy * L + wrist * G.lift * 0.55 };
+  const sx = tip.x - H.x, sy = tip.y - H.y, sl = Math.hypot(sx, sy) || 1, deg = Math.atan2(sy, sx) * 180 / Math.PI;
+  const k = G.k * (1 + wrist * 0.12);
+  // the torso turns a little towards far drums
+  const S0 = G.shoulder[h], turn = Math.max(-30, Math.min(30, (tip.x - G.rest[h].x) * 0.12)), S = { x: S0.x + turn, y: S0.y - Math.abs(turn) * 0.4 };
+  // far cymbals: the drummer leans in (the shoulder moves towards the hand) instead of the arm over-stretching
+  const reach = (G.upper + G.fore + 14 * k) * 0.96, dS = Math.hypot(H.x - S.x, H.y - S.y);
+  if (dS > reach) { const m = Math.min(110, dS - reach); S.x += (H.x - S.x) / dS * m; S.y += (H.y - S.y) / dS * m; }
+  const E = armIK(S, H, G.upper, G.fore + 14 * k, h);
+  const fx = H.x - E.x, fy = H.y - E.y, fl = Math.hypot(fx, fy) || 1, fdeg = Math.atan2(fy, fx) * 180 / Math.PI;
+  const W = { x: H.x - fx / fl * 16 * k, y: H.y - fy / fl * 16 * k }; // wrist, behind the fist
+  const thumbSide = fx * sy - fy * sx < 0 ? 1 : -1; // the stick leaves the fist between thumb and index
+  const wu = 44, we = 34, ww = 23; // widths: upper arm, elbow, wrist
+  const M = { x: S.x + (E.x - S.x) * 0.5, y: S.y + (E.y - S.y) * 0.5 }, M2 = { x: S.x + (E.x - S.x) * 0.54, y: S.y + (E.y - S.y) * 0.54 };
+  placeLimb(g.querySelector('.upper'), S, E, wu, we, 3);
+  placeLimb(g.querySelector('.shirt'), S, M2, wu + 12, wu + 20, 3, sleeveLocal);
+  placeLimb(g.querySelector('.fore'), E, W, we, ww, 3);
+  const tr = `rotate(${deg.toFixed(1)})`;
+  g.querySelector('.stickg').setAttribute('transform', `translate(${f1(H.x)} ${f1(H.y)}) ${tr} scale(${(sl / 94).toFixed(3)} ${k.toFixed(3)})`);
+  g.querySelector('.handg').setAttribute('transform', `translate(${f1(H.x)} ${f1(H.y)}) rotate(${fdeg.toFixed(1)}) scale(${k.toFixed(3)} ${(thumbSide * k).toFixed(3)})`);
+  // shadows on the kit: further away and softer the higher the stick and hand are
+  const sh = root?.querySelector('#shd-' + h); if (!sh) return;
+  const lift = Math.max(0, (1 - len) / 0.28), o = 6 + lift * 18, ow = 6 + wrist * 14;
+  sh.querySelector('.ash').setAttribute('d', limb({ x: E.x + ow, y: E.y + ow * 1.4 }, { x: W.x + ow, y: W.y + ow * 1.4 }, we * 0.9, ww * 0.9));
+  sh.querySelector('.sshg').setAttribute('transform', `translate(${f1(H.x + ow)} ${f1(H.y + ow * 1.4)}) rotate(${(Math.atan2(tip.y + o * 1.4 - H.y - ow * 1.4, tip.x + o - H.x - ow) * 180 / Math.PI).toFixed(1)}) scale(${(Math.hypot(tip.x + o - H.x - ow, tip.y + o * 1.4 - H.y - ow * 1.4) / 94).toFixed(3)} ${k.toFixed(3)})`);
+  sh.style.opacity = (0.32 - lift * 0.12).toFixed(2);
 }
 // Draw both arms at song time t from the sticking plan (see drummer.js); a tap's stroke takes over while it lasts.
 function povDrawAt(root, G, plan, t, handPose) {
@@ -1430,11 +1498,11 @@ function povDrawAt(root, G, plan, t, handPose) {
   for (const h of ['L', 'R']) {
     const g = root.querySelector('#arm-' + h); if (!g) continue;
     const s = st[h];
-    if (s && now - s.start < s.ms) { const p = strokeAt(G.rest[h], s.hit, (now - s.start) / s.ms); drawArm(g, h, p.tip, p.len, G); continue; }
+    if (s && now - s.start < s.ms) { const p = strokeAt(G.rest[h], s.hit, (now - s.start) / s.ms); drawArm(g, h, p.tip, p.len, G, (1 - p.len) * 1.2, root); continue; }
     if (s) delete st[h];
     const pose = plan ? handPose(plan[h], t, G, h) : { tip: G.rest[h], lift: 0.5 };
     // a raised stick is closer to the camera: its tip shows nearer the drummer and it looks shorter
-    drawArm(g, h, { x: pose.tip.x, y: pose.tip.y + pose.lift * G.lift }, 1 - 0.28 * pose.lift, G);
+    drawArm(g, h, { x: pose.tip.x, y: pose.tip.y + pose.lift * G.lift }, 1 - 0.28 * pose.lift, G, pose.wrist || 0, root);
   }
 }
 function povDraw(root, G = POV_GEOM) {
@@ -1444,7 +1512,7 @@ function povDraw(root, G = POV_GEOM) {
     const g = root.querySelector('#arm-' + h); if (!g) continue;
     const s = st[h]; let pose = { tip: G.rest[h], len: 1 };
     if (s) { const p = (now - s.start) / s.ms; if (p >= 1) delete st[h]; else pose = strokeAt(G.rest[h], s.hit, p); }
-    drawArm(g, h, pose.tip, pose.len, G);
+    drawArm(g, h, pose.tip, pose.len, G, 0, root);
   }
 }
 
@@ -1503,7 +1571,7 @@ function renderKit(ns = 'k', { arms = false } = {}) {
     (id === 'kick' ? `<g class="beater"><use href="#${ns}ph" clip-path="url(#${ns}c-beater)"/></g>` : '') +
     `<ellipse class="soon" cx="${cx}" cy="${cy}" rx="${rx + 6}" ry="${ry + 5}"/>` +
     `<title>${KIT_LABELS[id]}</title></g>`).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="kit photo" viewBox="0 0 800 579" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Batterie">` +
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="kit photo" viewBox="0 0 800 ${arms ? 660 : 579}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Batterie">` +
     `<defs><image id="${ns}ph" href="${PHOTO}" width="800" height="579"/>${clips}</defs>` +
     `<use href="#${ns}ph"/>${pads}${arms ? armsSvg('big') : ''}</svg>`;
 }
@@ -2072,42 +2140,68 @@ function planSticking(score) {
       if (used[pref] || (SHARE.has(id) && t - last[pref] < FAST && !used[other] && t - last[other] >= t - last[pref])) h = other;
       if (used[h]) continue; // a third hand would be needed: leave it out
       used[h] = true; last[h] = t;
-      plan[h].push({ t, id });
+      const dyn = [...score.grid.get(s)].filter(i => baseInst(i) === id).map(i => dynOf(score, s, i)).sort().find(Boolean); // 'a' before 'g'
+      plan[h].push(dyn ? { t, id, dyn } : { t, id });
     }
   }
   return plan;
 }
 
 const ease = k => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
+const easeIn = k => (k <= 0 ? 0 : k >= 1 ? 1 : k * k); // falling: speeds up into the head
+const easeOut = k => (k <= 0 ? 0 : k >= 1 ? 1 : 1 - (1 - k) * (1 - k)); // rebound: fast off the head
 const mix = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
-// stroke height before a note: small for fast notes (wrists), full for slow ones and crashes
-const height = (gap, id) => (id === 'crash' ? 1 : Math.max(0.3, Math.min(1, gap / 0.45)));
+const CYM = new Set(['crash', 'crash2', 'ride']);
+// How high the stick goes before a note: accents from high up, ghost notes from just above the head,
+// slow notes higher than fast ones (fast ones come from the wrists alone).
+function height(gap, n) {
+  if (n.dyn === 'a') return 1;
+  if (n.dyn === 'g') return 0.14;
+  const h = Math.max(0.28, Math.min(0.82, gap / 0.5));
+  return n.id === 'crash' || n.id === 'crash2' ? Math.max(h, 0.95) : h;
+}
 const findPrev = (list, t, key = x => x.t) => { let lo = 0, hi = list.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (key(list[m]) <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r; };
+const LEAD = 0.035; // s: the hand starts each move a little before the stick (whip)
 
-// Where one hand's stick is at song time t: tip over a drum (x, y) and how high it is lifted (0 = on the head).
+// Where one hand's stick is at song time t: tip over a drum (x, y), how high the stick tip is (lift)
+// and how high the hand is (wrist), 0 = on the head.
 function handPose(list, t, G, h) {
-  const rest = { tip: G.rest[h], lift: 0.5 };
+  const p = tipPose(list, t, G, h), w = tipPose(list, t + LEAD, G, h);
+  return { tip: p.tip, lift: p.lift, wrist: 0.45 * w.lift };
+}
+function tipPose(list, t, G, h) {
+  const R = G.rest[h];
   const i = findPrev(list, t), prev = list[i], next = list[i + 1];
   const tgt = n => G.target(h, n.id);
-  if (!prev && !next) return rest;
-  const P = prev ? tgt(prev) : G.rest[h], Pt = prev ? prev.t : -1e9;
-  if (!next) { // after the last note: bounce up, then go back to rest
-    const k = ease((t - Pt) / 0.5);
-    return { tip: mix(P, G.rest[h], k), lift: 0.5 * ease((t - Pt) / 0.12) };
+  const breathe = (tip, lift) => ({ tip: { x: tip.x + Math.sin(t * 1.9 + (h === 'L' ? 0 : 2)) * 2.5, y: tip.y }, lift: lift + Math.sin(t * 1.3 + (h === 'L' ? 1 : 0)) * 0.03 });
+  if (!prev && !next) return breathe(R, 0.45);
+  const P = prev ? tgt(prev) : R, Pt = prev ? prev.t : -1e9;
+  // after a cymbal the stick carries on through it, then comes back (follow-through)
+  const follow = tip => {
+    if (!prev || !CYM.has(prev.id) || prev.id === 'ride') return tip;
+    const k = (t - Pt) / 0.22; if (k <= 0 || k >= 1) return tip;
+    const dx = P.x - R.x, dy = P.y - R.y, d = Math.hypot(dx, dy) || 1, a = 22 * Math.sin(Math.PI * k) * (1 - k * 0.3);
+    return { x: tip.x + dx / d * a, y: tip.y + dy / d * a };
+  };
+  if (!next) { // after the last note: rebound, then back to rest
+    const k = ease((t - Pt - 0.15) / 0.6);
+    const lift = 0.5 * easeOut((t - Pt) / 0.12);
+    return t - Pt > 0.8 ? breathe(R, 0.45) : { tip: follow(mix(P, R, k)), lift };
   }
-  const N = tgt(next), gap = next.t - Pt, H = height(Math.min(gap, 2), next.id);
-  const down = Math.min(0.08, gap * 0.45), up = Math.min(0.12, gap * 0.4);
-  if (t >= next.t - down) return { tip: N, lift: H * (1 - ease((t - (next.t - down)) / down)) }; // strike
-  if (prev && t <= Pt + up) return { tip: P, lift: H * ease((t - Pt) / up) }; // rebound
-  if (gap > 1.2) { // a long rest: wait in the middle, then get over the next drum in time
-    const leave = Pt + 0.6, arrive = next.t - 0.6;
-    if (t < leave) return { tip: mix(P, G.rest[h], ease((t - Pt - up) / (leave - Pt - up))), lift: H * 0.8 };
-    if (t < arrive) return { tip: G.rest[h], lift: H * 0.8 };
-    return { tip: mix(G.rest[h], N, ease((t - arrive) / (next.t - down - arrive))), lift: H };
+  const N = tgt(next), gap = next.t - Pt, H = height(Math.min(gap, 2), next);
+  const down = Math.min(0.075, gap * 0.4), up = Math.min(0.11, gap * 0.42);
+  if (t >= next.t - down) return { tip: N, lift: H * (1 - easeIn((t - (next.t - down)) / down)) }; // strike
+  if (gap > 1.4) { // a long rest: bounce off, wait near rest, get over the next drum in time
+    const leave = Pt + 0.5, arrive = next.t - 0.5;
+    if (t < Pt + up) return { tip: follow(P), lift: 0.6 * easeOut((t - Pt) / up) };
+    if (t < leave) return { tip: follow(mix(P, R, ease((t - Pt - up) / (leave - Pt - up)))), lift: 0.6 };
+    if (t < arrive) return breathe(R, 0.45);
+    return { tip: mix(R, N, ease((t - arrive) / (next.t - down - arrive))), lift: 0.45 + (H - 0.45) * ease((t - arrive) / (next.t - down - arrive)) };
   }
-  // travel from the last drum to the next one while the stick is up
-  const a = Pt + up, b = next.t - down;
-  return { tip: mix(P, N, ease((t - a) / Math.max(1e-6, b - a))), lift: H };
+  // rebound straight into the height of the next note while travelling to its drum
+  const lift = prev && t <= Pt + up ? H * easeOut((t - Pt) / up) : H;
+  const a = Pt + up * 0.4, b = next.t - down;
+  return { tip: follow(mix(P, N, ease((t - a) / Math.max(1e-6, b - a)))), lift };
 }
 
 // The kick pedal: pressed on each kick, back up in between (0..1).
